@@ -1,0 +1,99 @@
+\documentclass[11pt,a4paper]{article}
+%\usepackage[UTF8]{ctex} % 写中文作业用；纯英文可删掉
+\usepackage{CJKutf8}
+\usepackage{amsmath,amssymb,amsthm,bm,mathtools}
+\usepackage{geometry}
+\geometry{margin=2.2cm}
+\usepackage{enumitem}
+
+\newtheorem{problem}{Question}
+\newenvironment{solution}{\begin{proof}[解答]\renewcommand{\qedsymbol}{}}{\end{proof}}
+
+\title{Exercise ch1}
+%\author{姓名：张三 \quad 学号：20260001}
+%\date{\today}
+%
+\begin{document}
+\maketitle
+
+\begin{CJK*}{UTF8}{gbsn}
+\section{度量空间与完备性}
+\subsection{习题1.1}
+
+\begin{problem}[基础证明]
+证明在 $C[0, 1]$ 上，一致度量
+\[
+    d_\infty(f, g) = \sup_{t \in [0, 1]} |f(t) - g(t)|
+\]
+满足三角不等式。另外思考：为什么在闭区间 $[0, 1]$ 上可以把上确界 $\sup$ 安全地写成最大值 $\max$，而在开区间 $(0, 1)$ 上 $C(0, 1)$ 里甚至可能连 $d_\infty$ 都无法良定义（可能变成 $+\infty$）？
+\end{problem}
+\begin{solution}
+\[
+d_\infty(f, g) = \sup_{t \in [0,1]}|f(t) - g(t)| = \sup_{t \in [0, 1]}|f(t) - h(f) + h(t) - g(t)|
+\]
+
+\[
+\leq \sup_{t \in [0, 1]}(|f(t) - h(t)| + |h(t) - f(f)|)
+\]
+
+\[
+\leq \sup_{t \in [0, 1]}|f(t) - h(t)| + \sup_{t \in [0, 1]}|h(t) - f(f)|
+\]
+
+\[
+=d_{\infty}(f, h) + d_{\infty}(h, g)
+\]
+因此，一致度量$d_{\infty}$满足三角不等式。
+
+对于思考部分，闭区间$[0, 1]$可以保证在区间内的所有函数都可以有明确的值，而开区间则可能无法保证这一点，例如$f(x) = \frac{1}{x}$，其不在集合$C[0, 1]$中，但是在$C(0, 1)$是存在的。
+
+\end{solution}
+
+\begin{problem}[直觉构造 $\times$ 视觉生成]
+请在 $C[0, 1]$ 上构造一列连续函数 $f_n(t)$（$n = 1, 2, \dots$），使得当 $n \to \infty$ 时，它们到零函数 $0$ 的积分距离 $d_1(f_n, 0) \to 0$，但一致距离始终保持 $d_\infty(f_n, 0) = 1$。（提示：构造一个越来越窄、但高度始终为 $1$ 的三角形脉冲。）
+
+进一步思考：这个反例如何解释视频/图像生成中，单个坏点或局部严重伪影很难被全局 MSE 捕捉到？
+\end{problem}
+\begin{solution}
+可以构造如下函数：
+\[
+f_{n}(x)=\left\{
+\begin{aligned}
+	& 2n \cdot x &, x \in [0, \frac{1}{2n}] \\
+	& -2n \cdot (x - \frac{1}{n}) &, x \in [\frac{1}{2n}, \frac{1}{n}] \\
+	& 0 &, x \in [\frac{1}{n}, 1]
+\end{aligned}
+\right .
+\]
+为宽度为$\frac{1}{n}$的三角波函数，为连续函数，由此可计算： \\
+\\
+(1) 积分距离
+\[
+d_{1}(f_{n}, 0) = \int_{0}^{1} |f_{n}(x) - 0|dx = \frac{1}{2n}
+\]
+因此
+\[
+\lim_{n \to \infty} d_{1}(f_{n}, 0) = \lim_{n \to \infty} \frac{1}{2n} = 0
+\]
+\\
+(2) 一致距离
+\[
+d_{\infty}(f_{n}, 0) = \sup_{x \in [0, 1]} |f_{n}(x) - 0| = 1
+\]
+
+\end{solution}
+
+\begin{problem}[DL 概念辨析 $\times$ LLM 对齐]
+在大语言模型微调/对齐（如 PPO / GRPO / DPO）中，我们常用 KL 散度
+\[
+    D_{\mathrm{KL}}(p \| q) = \sum_i p_i \log \frac{p_i}{q_i}
+\]
+来约束新模型 $p$ 不要偏离参考模型 $q$ 太远。请问：$D_{\mathrm{KL}}$ 是一个严格的度量（Metric）吗？请逐条核对度量空间定义的四条公理，并思考它违反的公理在生成模型/LLM 优化中带来了什么实际现象（如 mode-seeking vs.\ mode-covering）？
+\end{problem}
+\begin{solution}
+
+\end{solution}
+
+\clearpage
+\end{CJK*}
+\end{document}
