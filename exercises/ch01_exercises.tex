@@ -80,7 +80,9 @@ d_{1}(f_{n}, 0) = \int_{0}^{1} |f_{n}(x) - 0|dx = \frac{1}{2n}
 \[
 d_{\infty}(f_{n}, 0) = \sup_{x \in [0, 1]} |f_{n}(x) - 0| = 1
 \]
+\\
 
+全局MSE可以表示为$\sum_{i}(x_{i} - \hat{x}_i)^{2}$，类似于积分距离，但是这种度量容易将某一点的较大差距被平均淹没，导致积分距离下降的同时一致距离不降或者增加。
 \end{solution}
 
 \begin{problem}[DL 概念辨析 $\times$ LLM 对齐]
@@ -91,7 +93,12 @@ d_{\infty}(f_{n}, 0) = \sup_{x \in [0, 1]} |f_{n}(x) - 0| = 1
 来约束新模型 $p$ 不要偏离参考模型 $q$ 太远。请问：$D_{\mathrm{KL}}$ 是一个严格的度量（Metric）吗？请逐条核对度量空间定义的四条公理，并思考它违反的公理在生成模型/LLM 优化中带来了什么实际现象（如 mode-seeking vs.\ mode-covering）？
 \end{problem}
 \begin{solution}
-
+非负性不满足，正定性可以满足，最大的问题是对称性不满足。
+\[
+D_{KL}(p \| q) = \sum_i p_i \log \frac{p_i}{q_i} \neq \sum_i q_i \log \frac{q_i}{p_i} = D_{KL}(q \| p)
+\]
+\\
+在LLM优化中的实际问题不太明白，请指教
 \end{solution}
 
 \clearpage
