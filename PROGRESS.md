@@ -1,8 +1,8 @@
 # 学习进度追踪（PROGRESS）
 
-- **最后更新**：2026-12-23
-- **当前所处位置**：第 1 章 §1.1–1.3 已讲授，等待提交并批改 **习题 1.1**
-- **下一步计划**：批改习题 1.1（见 `exercises/ch01_exercises.md`） → 进入 **第 1 章 §1.4 序列收敛、柯西列与完备性**
+- **最后更新**：2026-12-24
+- **当前所处位置**：第 1 章 §1.4（序列收敛、柯西列与完备性）已讲授，等待提交并批改 **习题 1.2**
+- **下一步计划**：批改习题 1.2（见 `exercises/ch01_exercises.tex`） → 进入 **第 1 章 §1.5 巴拿赫不动点定理（压缩映射）× DEQ / ODE & Diffusion 求解**
 
 ---
 
@@ -10,8 +10,9 @@
 
 ### 第 1 章：度量空间与完备性
 - [x] §1.1–1.3 视角跃迁、度量空间定义、函数空间典型度量（$d_\infty$ vs $d_1/d_2$）与深度学习联系（笔记：`notes/ch01_metric_spaces.md`）
-- [ ] **习题 1.1**（待作答与批改，见 `exercises/ch01_exercises.md`）
-- [ ] §1.4 序列收敛、柯西列与完备性（为什么优化与极限需要完备空间）
+- [x] **习题 1.1**（已完成并批改，见 `exercises/ch01_exercises.tex`）
+- [x] §1.4 序列收敛、柯西列与完备性（笔记：`notes/ch01_metric_spaces.md`；演示：`code/ch01_completeness_demo.py`）
+- [ ] **习题 1.2**（待作答与批改，见 `exercises/ch01_exercises.tex`）
 - [ ] §1.5 巴拿赫不动点定理（压缩映射）× DEQ / ODE & Diffusion 求解
 - [ ] §1.6 紧性（Compactness）与 Arzelà-Ascoli 定理 × 无穷维单位球不紧与流形假设
 
@@ -57,9 +58,16 @@
 
 ## 掌握情况与薄弱点记录
 
-- **已掌握核心概念**：（完成习题 1.1 后开始更新）
-- **易错点 / 待巩固**：（暂无）
+- **已掌握核心概念**：
+  - 度量空间公理与伪度量直觉（含 LLM 参数对称性引起的伪度量）
+  - $C[0, 1]$ 上 $d_\infty$ 三角不等式证明思路
+  - $d_1$（及 $d_2$/MSE）与 $d_\infty$ 收敛差异的显式三角波反例构造
+- **易错点 / 待巩固**：
+  - 证明 $\sup$ 型不等式时建议采用“先固定 $t$ 放缩为常数上界，再对左端取 $\sup$”的标准写法，并留意变量笔误
+  - 闭区间 $[0, 1]$ 上 $\sup = \max$ 的本质是紧集上的 **Weierstrass 极值定理**（开区间既有无界问题如 $1/x$，也有有界但取不到最大值问题如 $f(x)=x$）
+  - **KL 散度公理**：满足非负性（Gibbs 不等式）和正定性，但**同时违反对称性与三角不等式**；熟记 Forward KL（Mode-Covering，预训练/SFT）vs Reverse KL（Mode-Seeking，PPO/GRPO 对齐）机制
 - **深度学习关联笔记索引**：
   - 像素 $L^2$ 模糊 vs LPIPS 感知伪度量 → `notes/ch01_metric_spaces.md`
   - CLIP 跨模态共享度量空间 → `notes/ch01_metric_spaces.md`
-  - LLM 参数空间距离 vs 函数/分布空间伪度量 → `notes/ch01_metric_spaces.md`
+  - LLM 参数空间距离 vs 函数/分布空间伪度量（含四大对称性构造） → `notes/ch01_metric_spaces.md`
+  - Forward KL vs Reverse KL 在预训练与 RLHF 对齐中的行为差异 → `exercises/ch01_exercises.tex`

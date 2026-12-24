@@ -8,10 +8,10 @@
 functional-analysis-for-dl/
 ├── AGENTS.md                   # Remote Agents / 本地 Agent 自动读取的导师规则
 ├── PROGRESS.md                 # 全局学习进度、掌握情况、错题与复习清单
-├── notes/                      # 按章沉淀的讲义与推导笔记
+├── notes/                      # 按章沉淀的讲义与推导笔记（Markdown + LaTeX 公式）
 │   └── ch01_metric_spaces.md
-├── exercises/                  # 按章整理的习题、个人作答与批改记录
-│   └── ch01_exercises.md
+├── exercises/                  # 按章整理的习题、个人作答与批改记录（LaTeX）
+│   └── ch01_exercises.tex
 └── code/                       # Python 可视化与数值验证脚本
 ```
 

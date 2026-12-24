@@ -26,8 +26,8 @@
 
 每次开新会话或继续学习时：
 1. **先读 `PROGRESS.md`**，确认当前所处章节、待批改习题、薄弱点与复习清单，然后无缝衔接。
-2. **每学完一个小节或批改完一组习题后**，主动同步更新以下文件：
+2. **每学完一个小节或批改完一组习题后**，主动同步更新以下文件（采用**单一源文件方案 A**）：
    - `PROGRESS.md`：勾选已完成小节、更新当前状态、记录用户已掌握概念与易错点/待复习项。
-   - `notes/chXX_*.md`：沉淀该节的核心定义、定理推导与深度学习联系。
-   - `exercises/chXX_exercises.md`：记录题目、用户作答要点与批改总结。
+   - `notes/chXX_*.md`：用 Markdown（内嵌 LaTeX 公式）沉淀该节的核心定义、定理推导与深度学习联系。
+   - `exercises/chXX_exercises.tex`：统一使用 LaTeX（沿用 `ch01_exercises.tex` 的 `CJKutf8` + `problem` / `solution` / `review` 模板）记录题目、用户作答与导师批改。
 3. **Git 同步**：在 Remote Agents 云端或本地更新完笔记与进度后，提醒用户（或在获得许可后直接）`git commit` 并 `git push` 到 GitHub，确保多设备进度始终一致。

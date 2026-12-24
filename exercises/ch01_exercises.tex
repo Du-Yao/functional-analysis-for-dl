@@ -8,6 +8,7 @@
 
 \newtheorem{problem}{Question}
 \newenvironment{solution}{\begin{proof}[解答]\renewcommand{\qedsymbol}{}}{\end{proof}}
+\newenvironment{review}{\begin{proof}[导师批改]\renewcommand{\qedsymbol}{}}{\end{proof}}
 
 \title{Exercise ch1}
 %\author{姓名：张三 \quad 学号：20260001}
@@ -48,6 +49,20 @@ d_\infty(f, g) = \sup_{t \in [0,1]}|f(t) - g(t)| = \sup_{t \in [0, 1]}|f(t) - h(
 对于思考部分，闭区间$[0, 1]$可以保证在区间内的所有函数都可以有明确的值，而开区间则可能无法保证这一点，例如$f(x) = \frac{1}{x}$，其不在集合$C[0, 1]$中，但是在$C(0, 1)$是存在的。
 
 \end{solution}
+\begin{review}
+\textbf{总体评价}：主线正确，反例 $f(x)=\frac{1}{x} \in C(0,1)$ 选得非常精准。
+
+\textbf{细节与严谨性补充}：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{笔误修正}：推导中 $h(f)$ 与 $f(f)$ 应为 $h(t)$ 与 $g(t)$。
+    \item \textbf{更标准的“先固定 $t$ 再取 $\sup$”写法}：对任意固定的 $t \in [0, 1]$，有
+    \[
+        |f(t) - g(t)| \le |f(t) - h(t)| + |h(t) - g(t)| \le d_\infty(f, h) + d_\infty(h, g).
+    \]
+    由于右端与 $t$ 无关，是集合 $\{|f(t) - g(t)| : t \in [0, 1]\}$ 的一个上界，由上确界（最小上界）的定义立即得到 $d_\infty(f, g) \le d_\infty(f, h) + d_\infty(h, g)$。
+    \item \textbf{思考题核心定理（Weierstrass 极值定理）}：注意 $f(x)=\frac{1}{x}$ 在 $(0, 1)$ 的每一点上也都有明确有限的函数值，它的问题在于\emph{无界}。闭区间 $[0, 1]$ 是 $\mathbb{R}$ 中的\textbf{紧集}（有界闭集），连续函数 $|f-g|$ 在紧集上必有界且必能达到最大值，故 $d_\infty < +\infty$ 且 $\sup$ 可写作 $\max$。而在非紧集 $(0, 1)$ 上，既可能无界（$1/x$ 使 $d_\infty = +\infty$），也可能有界但取不到最大值（如 $f(x)=x$ 有 $\sup = 1$ 但无 $\max$）。
+\end{enumerate}
+\end{review}
 
 \begin{problem}[直觉构造 $\times$ 视觉生成]
 请在 $C[0, 1]$ 上构造一列连续函数 $f_n(t)$（$n = 1, 2, \dots$），使得当 $n \to \infty$ 时，它们到零函数 $0$ 的积分距离 $d_1(f_n, 0) \to 0$，但一致距离始终保持 $d_\infty(f_n, 0) = 1$。（提示：构造一个越来越窄、但高度始终为 $1$ 的三角形脉冲。）
@@ -84,6 +99,15 @@ d_{\infty}(f_{n}, 0) = \sup_{x \in [0, 1]} |f_{n}(x) - 0| = 1
 
 全局MSE可以表示为$\sum_{i}(x_{i} - \hat{x}_i)^{2}$，类似于积分距离，但是这种度量容易将某一点的较大差距被平均淹没，导致积分距离下降的同时一致距离不降或者增加。
 \end{solution}
+\begin{review}
+\textbf{总体评价}：构造极其漂亮、计算完全准确，对 MSE 局限的直觉把握也非常到位！
+
+\textbf{锦上添花的小补充}：
+\begin{enumerate}[leftmargin=1.5em]
+    \item 证明 $f_n \in C[0, 1]$ 时，显式验证分段点处连续性会更完整：$x = \frac{1}{2n}$ 时左右极限均为 $1$，$x = \frac{1}{n}$ 时左右极限均为 $0$。
+    \item 该构造对 $L^2$（MSE）同样成立：$d_2(f_n, 0)^2 = \int_0^1 f_n(x)^2\,dx = \frac{1}{3n} \to 0$，但 $d_\infty(f_n, 0) \equiv 1$。在高清视频中（数亿像素），局部坏点或人脸局部伪影的 $L^\infty$ 误差极大，但在全局均值 MSE（$\frac{1}{N}\sum_i (x_i - \hat{x}_i)^2$）中会被 $1/N$ 稀释到几乎不可见。
+\end{enumerate}
+\end{review}
 
 \begin{problem}[DL 概念辨析 $\times$ LLM 对齐]
 在大语言模型微调/对齐（如 PPO / GRPO / DPO）中，我们常用 KL 散度
@@ -99,6 +123,75 @@ D_{KL}(p \| q) = \sum_i p_i \log \frac{p_i}{q_i} \neq \sum_i q_i \log \frac{q_i}
 \]
 \\
 在LLM优化中的实际问题不太明白，请指教
+\end{solution}
+\begin{review}
+\textbf{总体评价}：准确抓住了正定性成立与对称性不成立，但有两处重要公理需要纠正和补全。
+
+\textbf{四条公理逐条核对}：
+\begin{enumerate}[leftmargin=1.5em]
+    \item \textbf{非负性（满足！Gibbs 不等式）}：虽然单个项 $\ln(p_i/q_i)$ 可正可负，但利用 $\ln x \le x - 1$（当且仅当 $x=1$ 取等）：
+    \[
+        -D_{\mathrm{KL}}(p \| q) = \sum_{p_i > 0} p_i \ln \frac{q_i}{p_i} \le \sum_{p_i > 0} p_i \left(\frac{q_i}{p_i} - 1\right) = \sum_{p_i > 0} q_i - 1 \le 0 \implies D_{\mathrm{KL}}(p \| q) \ge 0.
+    \]
+    \item \textbf{同一性/正定性（满足）}：上式取等号当且仅当对一切 $p_i>0$ 均有 $q_i = p_i$，结合概率和为 $1$ 得 $p = q$。
+    \item \textbf{对称性（不满足）}：取 $p=(0.5, 0.5), q=(0.9, 0.1)$，有 $D_{\mathrm{KL}}(p\|q) \approx 0.511 \neq 0.368 \approx D_{\mathrm{KL}}(q\|p)$。
+    \item \textbf{三角不等式（不满足！）}：取 $p=(0.9, 0.1), r=(0.5, 0.5), q=(0.1, 0.9)$，则
+    \[
+        D_{\mathrm{KL}}(p\|q) = 0.8\ln 9 \approx 1.758 > D_{\mathrm{KL}}(p\|r) + D_{\mathrm{KL}}(r\|q) \approx 0.368 + 0.511 = 0.879.
+    \]
+    直觉上，KL 散度在局部呈二次型（类似平方距离），而非一次量级距离。
+\end{enumerate}
+
+\textbf{不对称性在 LLM 优化中的核心现象}：
+\begin{itemize}[leftmargin=1.5em]
+    \item \textbf{Forward KL（$\min_\theta D_{\mathrm{KL}}(p_{\mathrm{data}} \| p_\theta)$，预训练 / SFT 交叉熵）$\to$ Mode-Covering（覆峰）}：权重是真实分布 $p_{\mathrm{data}}(x)$，若真实数据有概率而模型给 $p_\theta(x)\to 0$，损失趋于 $+\infty$。模型被迫覆盖所有模式，多样性强，但容易在多峰之间“和稀泥”产生幻觉或模糊。
+    \item \textbf{Reverse KL（$\min_\theta D_{\mathrm{KL}}(p_\theta \| p_{\mathrm{ref}})$，PPO / GRPO 对齐惩罚）$\to$ Mode-Seeking（寻峰）}：权重是模型自身 $p_\theta(x)$。若 $p_{\mathrm{ref}}(x) \approx 0$ 则绝不敢给概率（防止胡说八道/Reward Hacking）；但放弃 $p_{\mathrm{ref}}$ 的某些合法模式（令 $p_\theta(x)=0$）完全不受罚。结果是模型集中在高奖励的少数模式上，回答更精准锐利，但多样性下降（Mode Collapse / 模板化）。
+\end{itemize}
+\end{review}
+
+\subsection{习题1.2（序列收敛、柯西列与完备性）}
+
+\begin{problem}[基础证明与反例辨析]
+设 $(X, d)$ 是一个度量空间。
+\begin{enumerate}[label=(\arabic*), leftmargin=1.5em]
+    \item 证明：$(X, d)$ 中的任意收敛序列 $\{x_n\}$ 必是柯西列，且柯西列必有界（即存在 $x_0 \in X$ 和 $R > 0$，使得对所有 $n \ge 1$ 都有 $d(x_n, x_0) \le R$）。
+    \item 举出实数空间 $(\mathbb{R}, |\cdot|)$ 中的一个反例，说明条件 $\lim_{n \to \infty} d(x_{n+1}, x_n) = 0$（相邻两步步长趋于 $0$）\textbf{不能}保证 $\{x_n\}$ 是柯西列。并简要联系深度学习中学习率衰减（如余弦退火）时“梯度步长变小 $\neq$ 参数已收敛”的现象。
+\end{enumerate}
+\end{problem}
+\begin{solution}
+% 在此处填写你的解答
+\end{solution}
+
+\begin{problem}[不完备性的核心证明]
+在 $C[0, 1]$ 上考虑单侧斜坡函数列（$n = 2, 3, \dots$）：
+\[
+    f_n(t) = \begin{cases}
+        0, & t \in \left[0, \frac{1}{2}\right], \\
+        n\left(t - \frac{1}{2}\right), & t \in \left(\frac{1}{2}, \frac{1}{2} + \frac{1}{n}\right), \\
+        1, & t \in \left[\frac{1}{2} + \frac{1}{n}, 1\right].
+    \end{cases}
+\]
+\begin{enumerate}[label=(\arabic*), leftmargin=1.5em]
+    \item 证明 $\{f_n\}$ 在积分度量空间 $(C[0, 1], d_2)$ 中是一个柯西列（提示：计算 $m > n$ 时 $d_2(f_m, f_n)^2 = \int_0^1 |f_m(t) - f_n(t)|^2\,dt$ 的上界）。
+    \item 用反证法证明：不存在任何连续函数 $g \in C[0, 1]$，使得 $d_2(f_n, g) \to 0$（提示：若存在连续函数 $g$，先分别在 $[0, \frac{1}{2}]$ 与 $[\frac{1}{2}+\delta, 1]$ 上利用积分非负性推出 $g(t)$ 的取值，再在 $t = \frac{1}{2}$ 处导出连续性矛盾）。由此得出结论：$(C[0, 1], d_2)$ \textbf{不完备}。
+\end{enumerate}
+\end{problem}
+\begin{solution}
+% 在此处填写你的解答
+\end{solution}
+
+\begin{problem}[定理洞察 $\times$ 深度学习视角]
+回顾定理 1.1（$(C[a, b], d_\infty)$ 完备性）证明中的 $\varepsilon/3$ 论证：
+\[
+    |f(t) - f(t_0)| \le |f(t) - f_N(t)| + |f_N(t) - f_N(t_0)| + |f_N(t_0) - f(t_0)|.
+\]
+\begin{enumerate}[label=(\arabic*), leftmargin=1.5em]
+    \item 请指出：如果把条件从“$f_n$ 一致收敛于 $f$”弱化为“$f_n$ 逐点收敛于 $f$”，上面三项中究竟是哪一项（或哪一步选择 $N$ 的逻辑）会失效？可以结合经典反例 $f_n(t) = t^n \in C[0, 1]$ 直观说明。
+    \item 思考题（DL 联系）：观察上面第 2 题中的斜坡函数 $f_n(t)$，它的导数（斜率）在跳变区高达 $n \to \infty$。在图像/视频生成或分类器训练中，如果目标函数具有锐利边缘/跳变（不在光滑连续函数空间内），而模型试图在 $L^2$ 损失下无限逼近它，这会对神经网络的权重范数、Lipschitz 常数或训练稳定性（如梯度爆炸、振铃伪影）带来什么启示？
+\end{enumerate}
+\end{problem}
+\begin{solution}
+% 在此处填写你的解答
 \end{solution}
 
 \clearpage
