@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>泛函分析 × 深度学习 | 交互式学习看板</title>
+
+  <!-- KaTeX for publication-grade math rendering -->
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css" crossorigin="anonymous" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js" crossorigin="anonymous"
+    onload="renderMathInElement(document.body, {
+      delimiters: [
+        {left: '$$', right: '$$', display: true},
+        {left: '$', right: '$', display: false},
+        {left: '\\(', right: '\\)', display: false},
+        {left: '\\[', right: '\\]', display: true}
+      ],
+      throwOnError: false
+    });"></script>
+
+  <style>
+    :root {
+      --bg: #f8f9fc;
+      --bg-elevated: #ffffff;
+      --bg-subtle: #f1f4f9;
+      --bg-code: #0f172a;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --accent: #3b5bdb;
+      --accent-soft: #edf2ff;
+      --accent-hover: #2f49b8;
+
+      --llm-bg: #eef2ff; --llm-fg: #3730a3; --llm-bd: #c7d2fe;
+      --gen-bg: #f5f3ff; --gen-fg: #6d28d9; --gen-bd: #ddd6fe;
+      --rl-bg: #fff1f2; --rl-fg: #be123c; --rl-bd: #fecdd3;
+      --mm-bg: #f0fdfa; --mm-fg: #0f766e; --mm-bd: #99f6e4;
+
+      --done-bg: #ecfdf5; --done-fg: #047857; --done-bd: #a7f3d0;
+      --wip-bg: #fffbeb; --wip-fg: #b45309; --wip-bd: #fde68a;
+      --todo-bg: #f8fafc; --todo-fg: #64748b; --todo-bd: #e2e8f0;
+
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.06);
+      --radius-sm: 8px;
+      --radius-md: 14px;
+      --radius-lg: 20px;
+      --sidebar-w: 268px;
+    }
+
+    [data-theme="dark"] {
+      --bg: #0b1120;
+      --bg-elevated: #111827;
+      --bg-subtle: #1e293b;
+      --bg-code: #020617;
+      --text: #f1f5f9;
+      --text-secondary: #cbd5e1;
+      --text-muted: #94a3b8;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --accent: #6382ff;
+      --accent-soft: rgba(99, 130, 255, 0.14);
+      --accent-hover: #829dff;
+
+      --llm-bg: rgba(99, 102, 241, 0.16); --llm-fg: #a5b4fc; --llm-bd: rgba(99, 102, 241, 0.35);
+      --gen-bg: rgba(139, 92, 246, 0.16); --gen-fg: #c4b5fd; --gen-bd: rgba(139, 92, 246, 0.35);
+      --rl-bg: rgba(244, 63, 94, 0.16); --rl-fg: #fda4af; --rl-bd: rgba(244, 63, 94, 0.35);
+      --mm-bg: rgba(20, 184, 166, 0.16); --mm-fg: #5eead4; --mm-bd: rgba(20, 184, 166, 0.35);
+
+      --done-bg: rgba(16, 185, 129, 0.15); --done-fg: #6ee7b7; --done-bd: rgba(16, 185, 129, 0.35);
+      --wip-bg: rgba(245, 158, 11, 0.15); --wip-fg: #fcd34d; --wip-bd: rgba(245, 158, 11, 0.35);
+      --todo-bg: rgba(148, 163, 184, 0.1); --todo-fg: #94a3b8; --todo-bd: rgba(148, 163, 184, 0.25);
+
+      --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.35);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.7;
+      font-size: 15px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Layout */
+    .layout {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      position: fixed;
+      top: 0; left: 0; bottom: 0;
+      width: var(--sidebar-w);
+      background: var(--bg-elevated);
+      border-right: 1px solid var(--border);
+      padding: 24px 18px;
+      display: flex;
+      flex-direction: column;
+      z-index: 50;
+      overflow-y: auto;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding-bottom: 18px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 18px;
+    }
+    .brand-icon {
+      width: 40px; height: 40px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #3b5bdb, #7c3aed);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      font-family: Georgia, serif;
+      flex-shrink: 0;
+      box-shadow: 0 4px 12px rgba(59, 91, 219, 0.3);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; line-height: 1.25; }
+    .brand-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+    .nav-group-label {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-muted);
+      margin: 14px 10px 6px;
+    }
+    .nav-link {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 500;
+      transition: all 0.15s ease;
+      margin-bottom: 2px;
+    }
+    .nav-link:hover, .nav-link.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+    .nav-link .dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--border-strong);
+      flex-shrink: 0;
+    }
+    .nav-link.active .dot { background: var(--accent); }
+
+    .sidebar-footer {
+      margin-top: auto;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .theme-btn {
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg-subtle);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      transition: all 0.15s;
+    }
+    .theme-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .meta-pill {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    /* Main Content */
+    .main {
+      margin-left: var(--sidebar-w);
+      flex: 1;
+      padding: 36px 44px 80px;
+      max-width: 1320px;
+    }
+
+    /* Hero */
+    .hero {
+      background: linear-gradient(135deg, rgba(59, 91, 219, 0.08), rgba(124, 58, 237, 0.08) 55%, rgba(225, 29, 72, 0.05));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 30px 34px;
+      margin-bottom: 28px;
+      position: relative;
+      overflow: hidden;
+    }
+    .hero-top {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 16px;
+    }
+    .hero-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent);
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    .hero h1 {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.25;
+      margin-bottom: 8px;
+    }
+    .hero p {
+      color: var(--text-secondary);
+      max-width: 720px;
+      font-size: 14.5px;
+    }
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 16px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .b-llm { background: var(--llm-bg); color: var(--llm-fg); border-color: var(--llm-bd); }
+    .b-gen { background: var(--gen-bg); color: var(--gen-fg); border-color: var(--gen-bd); }
+    .b-rl  { background: var(--rl-bg);  color: var(--rl-fg);  border-color: var(--rl-bd); }
+    .b-mm  { background: var(--mm-bg);  color: var(--mm-fg);  border-color: var(--mm-bd); }
+    .b-done { background: var(--done-bg); color: var(--done-fg); border-color: var(--done-bd); }
+    .b-wip  { background: var(--wip-bg);  color: var(--wip-fg);  border-color: var(--wip-bd); }
+    .b-todo { background: var(--todo-bg); color: var(--todo-fg); border-color: var(--todo-bd); }
+
+    /* KPI Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 16px;
+      margin-bottom: 34px;
+    }
+    .kpi-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      box-shadow: var(--shadow-sm);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+    .kpi-value { font-size: 24px; font-weight: 800; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12.5px; color: var(--text-secondary); margin-top: 6px; }
+    .progress-track {
+      width: 100%; height: 7px; border-radius: 999px;
+      background: var(--bg-subtle);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b5bdb, #7c3aed);
+      transition: width 0.5s ease;
+    }
+
+    /* Section Headers */
+    .section {
+      margin-bottom: 44px;
+      scroll-margin-top: 24px;
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 12px;
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .section-head h2 {
+      font-size: 21px;
+      font-weight: 800;
+      letter-spacing: -0.015em;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .section-num {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 9px;
+      border-radius: 6px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .section-desc { font-size: 13.5px; color: var(--text-muted); }
+
+    /* Cards & Grids */
+    .grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
+
+    .card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-sm);
+      transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: var(--border-strong); }
+    .card h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .card p, .card li { font-size: 14px; color: var(--text-secondary); }
+    .card ul, .card ol { padding-left: 20px; margin-top: 8px; }
+    .card li { margin-bottom: 6px; }
+
+    /* Math Callout Boxes */
+    .callout {
+      border-radius: var(--radius-sm);
+      padding: 14px 16px;
+      margin: 12px 0;
+      border-left: 4px solid var(--accent);
+      background: var(--bg-subtle);
+      font-size: 14px;
+    }
+    .callout.warn { border-left-color: #d97706; }
+    .callout.success { border-left-color: #059669; }
+    .callout.rl { border-left-color: #e11d48; }
+    .callout-title {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text);
+      margin-bottom: 6px;
+    }
+
+    /* Roadmap Cards */
+    .roadmap-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .ch-card {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+    }
+    .ch-card.active-ch {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+    .ch-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .ch-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .ch-title { font-size: 15.5px; font-weight: 700; line-height: 1.35; }
+    .ch-list {
+      list-style: none;
+      padding: 0 !important;
+      margin: 0 !important;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ch-list li {
+      font-size: 12.8px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      margin: 0;
+    }
+    .chk {
+      font-size: 12px;
+      font-weight: 800;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+    .chk.done { color: #059669; }
+    .chk.wip  { color: #d97706; }
+    .chk.todo { color: var(--text-muted); }
+    .ch-tags {
+      margin-top: auto;
+      padding-top: 8px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    /* Filter Pills */
+    .filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 18px;
+    }
+    .pill-btn {
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .pill-btn:hover { border-color: var(--accent); color: var(--accent); }
+    .pill-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .search-input {
+      margin-left: auto;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-elevated);
+      color: var(--text);
+      font-size: 13px;
+      min-width: 240px;
+      outline: none;
+    }
+    .search-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+
+    /* Interactive Lab */
+    .lab-tabs {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 16px;
+    }
+    .lab-panel {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 22px 24px;
+      box-shadow: var(--shadow-md);
+    }
+    .lab-grid {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 22px;
+      align-items: start;
+    }
+    canvas.plot-canvas {
+      width: 100%;
+      height: 310px;
+      border-radius: var(--radius-sm);
+      background: var(--bg-subtle);
+      border: 1px solid var(--border);
+      display: block;
+    }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin: 14px 0 18px;
+      background: var(--bg-subtle);
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+    }
+    .slider-row label { font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+    .slider-row input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .slider-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--accent);
+      min-width: 56px;
+      text-align: right;
+    }
+    .metric-readout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+    .metric-box {
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+      background: var(--bg);
+    }
+    .metric-box-title { font-size: 12px; color: var(--text-muted); font-weight: 600; }
+    .metric-box-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 20px;
+      font-weight: 800;
+      margin-top: 2px;
+    }
+    .metric-box-note { font-size: 12px; color: var(--text-secondary); margin-top: 3px; }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      padding: 11px 14px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      background: var(--bg-subtle);
+      font-weight: 700;
+      color: var(--text);
+      font-size: 12.5px;
+    }
+    td { color: var(--text-secondary); }
+
+    /* Accordion Q&A & Exercises */
+    .accordion { display: flex; flex-direction: column; gap: 12px; }
+    details.qa-item {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    details.qa-item[open] { border-color: var(--accent); box-shadow: var(--shadow-sm); }
+    details.qa-item summary {
+      list-style: none;
+      padding: 16px 20px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      font-weight: 700;
+      font-size: 15px;
+      user-select: none;
+    }
+    details.qa-item summary::-webkit-details-marker { display: none; }
+    .qa-q-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .qa-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--accent);
+      background: var(--accent-soft);
+      padding: 2px 8px;
+      border-radius: 6px;
+    }
+    .qa-chevron {
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    details.qa-item[open] .qa-chevron { transform: rotate(180deg); color: var(--accent); }
+    .qa-body {
+      padding: 0 22px 20px;
+      border-top: 1px solid var(--border);
+      padding-top: 16px;
+      color: var(--text-secondary);
+      font-size: 14.2px;
+    }
+    .qa-body p { margin-bottom: 10px; }
+    .qa-body ul, .qa-body ol { padding-left: 20px; margin-bottom: 10px; }
+    .qa-body li { margin-bottom: 6px; }
+
+    /* Code inline */
+    code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.88em;
+      background: var(--bg-subtle);
+      padding: 2px 6px;
+      border-radius: 5px;
+      color: var(--accent);
+    }
+
+    /* Hidden utility */
+    .hidden { display: none !important; }
+
+    /* Mobile header */
+    .mobile-bar {
+      display: none;
+      position: sticky;
+      top: 0;
+      z-index: 60;
+      background: var(--bg-elevated);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 1080px) {
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+      .roadmap-grid { grid-template-columns: repeat(2, 1fr); }
+      .lab-grid { grid-template-columns: 1fr; }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .mobile-bar { display: flex; }
+      .main { margin-left: 0; padding: 20px 16px 60px; }
+      .grid-2, .grid-3, .roadmap-grid { grid-template-columns: 1fr; }
+      .search-input { margin-left: 0; width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="mobile-bar">
+  <div style="font-weight:800;font-size:15px;">$\mathcal{F}$ 泛函分析 × 深度学习看板</div>
+  <button class="theme-btn" style="width:auto;padding:6px 12px;" onclick="toggleTheme()">切换主题</button>
+</div>
+
+<div class="layout">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-icon">$\mathcal{H}$</div>
+      <div>
+        <div class="brand-title">泛函分析 × 深度学习</div>
+        <div class="brand-sub">Functional Analysis for DL</div>
+      </div>
+    </div>
+
+    <div class="nav-group-label">看板导航</div>
+    <a class="nav-link active" href="#overview"><span class="dot"></span>总览与学习进度</a>
+    <a class="nav-link" href="#roadmap"><span class="dot"></span>全书 9 章路线图</a>
+    <a class="nav-link" href="#ch1-notes"><span class="dot"></span>第 1 章核心精讲 (§1.1–1.4)</a>
+    <a class="nav-link" href="#lab"><span class="dot"></span>交互式函数空间实验室</a>
+
+    <div class="nav-group-label">AI 应用与复盘</div>
+    <a class="nav-link" href="#ai-map"><span class="dot"></span>LLM × 生成模型 × RL 映射</a>
+    <a class="nav-link" href="#exercises"><span class="dot"></span>习题档案与易错清单</a>
+    <a class="nav-link" href="#qa"><span class="dot"></span>深度 Q&amp;A 知识库</a>
+
+    <div class="sidebar-footer">
+      <button class="theme-btn" id="themeToggleBtn" onclick="toggleTheme()">🌙 切换深色模式</button>
+      <div class="meta-pill">
+        同步仓库：<code>functional-analysis-for-dl</code><br/>
+        当前进度：Ch1 §1.4 · 更新于 2026-12-30
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content -->
+  <main class="main">
+    <!-- Hero -->
+    <section class="hero" id="overview">
+      <div class="hero-top">
+        <div>
+          <div class="hero-eyebrow">📘 个人学习档案看板 · Remote Agents × GitHub 同步</div>
+          <h1>泛函分析（从入门到精通）× 现代深度学习</h1>
+          <p>
+            将无穷维函数空间上的度量、完备性、范数、希尔伯特几何、对偶理论与谱分析，系统映射到
+            <strong>大语言模型（LLM）</strong>、<strong>视频/扩散生成模型</strong>、<strong>强化学习（RL / 对齐）</strong>与<strong>多模态表示</strong>的底层原理。
+          </p>
+          <div class="hero-actions">
+            <span class="badge b-llm">LLM 结构与优化</span>
+            <span class="badge b-gen">视频生成 / Diffusion / Flow</span>
+            <span class="badge b-rl">RL / Bellman 算子 / RLHF 对齐</span>
+            <span class="badge b-mm">多模态共享空间 / CLIP</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- KPI Cards -->
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">当前学习里程碑</div>
+        <div class="kpi-value" style="font-size:20px;color:var(--accent);">第 1 章 §1.4 已讲授</div>
+        <div class="kpi-sub">待提交：<code>习题 1.2</code>（见 <code>ch01_exercises.tex</code>）</div>
+        <div class="progress-track"><div class="progress-fill" style="width: 50%;"></div></div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;">第 1 章进度：3 / 6 项已完成 (50%)</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">全书 9 章总进度</div>
+        <div class="kpi-value">3 / 31 <span style="font-size:14px;font-weight:600;color:var(--text-muted);">小节与习题</span></div>
+        <div class="kpi-sub">已沉淀笔记 1 份 · 演示脚本 1 份 · LaTeX 习题 1 份</div>
+        <div class="progress-track"><div class="progress-fill" style="width: 9.7%;"></div></div>
+        <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px;">总进度：9.7%（稳扎稳打起步中）</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">下一站核心预告</div>
+        <div class="kpi-value" style="font-size:19px;">§1.5 巴拿赫不动点定理</div>
+        <div class="kpi-sub">压缩映射原理 → RL Bellman 算子收敛、DEQ 均衡层与 Diffusion ODE 存在唯一性</div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-label">已收录知识资产</div>
+        <div class="kpi-value">8 <span style="font-size:14px;font-weight:600;color:var(--text-muted);">深度 Q&amp;A</span> · 12 <span style="font-size:14px;font-weight:600;color:var(--text-muted);">AI 映射</span></div>
+        <div class="kpi-sub">内置 3 个可交互 Canvas 函数空间实验</div>
+      </div>
+    </div>
+
+    <!-- Section 1: 9-Chapter Roadmap -->
+    <section class="section" id="roadmap">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">01</span>全书 9 章学习路线图</h2>
+          <div class="section-desc">从度量空间起步，直达 RKHS、Sobolev 演化方程与 Wasserstein 最优传输</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <span class="badge b-done">✓ 已完成</span>
+          <span class="badge b-wip">● 进行中/待作答</span>
+          <span class="badge b-todo">○ 待开启</span>
+        </div>
+      </div>
+
+      <div class="roadmap-grid">
+        <!-- Ch 1 -->
+        <div class="ch-card active-ch">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 01</span>
+            <span class="badge b-wip">进行中 · 50%</span>
+          </div>
+          <div class="ch-title">度量空间与完备性</div>
+          <ul class="ch-list">
+            <li><span class="chk done">✓</span><span>§1.1–1.3 度量定义、$d_\infty$ vs $d_1/d_2$ 与 DL 联系</span></li>
+            <li><span class="chk done">✓</span><span>习题 1.1（已完成并批改）</span></li>
+            <li><span class="chk done">✓</span><span>§1.4 序列收敛、柯西列与完备性（含 Python 演示）</span></li>
+            <li><span class="chk wip">●</span><span><strong>习题 1.2（当前待提交）</strong></span></li>
+            <li><span class="chk todo">○</span><span>§1.5 巴拿赫不动点定理（压缩映射）</span></li>
+            <li><span class="chk todo">○</span><span>§1.6 紧性与 Arzelà-Ascoli 定理</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-llm">LLM 伪度量</span>
+            <span class="badge b-gen">感知损失 / ODE</span>
+            <span class="badge b-rl">KL / Bellman</span>
+          </div>
+        </div>
+
+        <!-- Ch 2 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 02</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">赋范空间与巴拿赫空间</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§2.1 范数、等价范数与无穷维的“惊奇”</span></li>
+            <li><span class="chk todo">○</span><span>§2.2 $L^p$ / $\ell^p$ 空间、Hölder 与 Minkowski 不等式</span></li>
+            <li><span class="chk todo">○</span><span>§2.3 有界线性算子与算子范数（谱范数）</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-llm">Muon / 谱范数</span>
+            <span class="badge b-gen">Lipschitz 稳定性</span>
+            <span class="badge b-rl">梯度裁剪</span>
+          </div>
+        </div>
+
+        <!-- Ch 3 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 03</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">内积空间与希尔伯特空间</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§3.1 内积、Cauchy-Schwarz 与平行四边形法则</span></li>
+            <li><span class="chk todo">○</span><span>§3.2 正交投影与最佳逼近定理</span></li>
+            <li><span class="chk todo">○</span><span>§3.3 标准正交基、Parseval 等式与傅里叶级数</span></li>
+            <li><span class="chk todo">○</span><span>§3.4 Riesz 表示定理（泛函与向量的桥梁）</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-mm">CLIP 对齐</span>
+            <span class="badge b-llm">LoRA / RoPE / QK</span>
+            <span class="badge b-gen">视频频域</span>
+          </div>
+        </div>
+
+        <!-- Ch 4 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 04</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">巴拿赫空间的四大基本定理</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§4.1 Hahn-Banach 定理（凸集分离与延拓）</span></li>
+            <li><span class="chk todo">○</span><span>§4.2 一致有界性原理（Banach-Steinhaus）</span></li>
+            <li><span class="chk todo">○</span><span>§4.3 开映射定理与闭图像定理</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-gen">WGAN 对偶 / Flows</span>
+            <span class="badge b-rl">凸优化对偶</span>
+          </div>
+        </div>
+
+        <!-- Ch 5 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 05</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">对偶空间与弱收敛</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§5.1 对偶空间、双对偶与自反性</span></li>
+            <li><span class="chk todo">○</span><span>§5.2 弱收敛、弱*收敛与 Banach-Alaoglu 定理</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-llm">Mirror Descent / Adam</span>
+            <span class="badge b-gen">分布弱收敛</span>
+            <span class="badge b-rl">自然梯度 / TRPO</span>
+          </div>
+        </div>
+
+        <!-- Ch 6 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 06</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">算子谱理论与紧算子</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§6.1 伴随算子、自伴算子与正规算子</span></li>
+            <li><span class="chk todo">○</span><span>§6.2 紧算子与 Hilbert-Schmidt 算子</span></li>
+            <li><span class="chk todo">○</span><span>§6.3 谱定理与特征值分解</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-llm">连续 Attention / Hessian</span>
+            <span class="badge b-rl">谱半径 / 策略评估</span>
+          </div>
+        </div>
+
+        <!-- Ch 7 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 07</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">再生核希尔伯特空间与逼近论</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§7.1 RKHS 与 Mercer 定理</span></li>
+            <li><span class="chk todo">○</span><span>§7.2 Stone-Weierstrass 与 Barron 空间</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-llm">核 Attention / 万能逼近</span>
+            <span class="badge b-mm">跨模态 MMD</span>
+          </div>
+        </div>
+
+        <!-- Ch 8 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 08</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">广义函数、Sobolev 空间与演化方程</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§8.1 分布理论、弱导数与 Plancherel 定理</span></li>
+            <li><span class="chk todo">○</span><span>§8.2 Sobolev 空间 $W^{k,p}$ / $H^s$</span></li>
+            <li><span class="chk todo">○</span><span>§8.3 算子半群与连续时间动力学</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-gen">FNO / Fokker-Planck / 视频时空</span>
+          </div>
+        </div>
+
+        <!-- Ch 9 -->
+        <div class="ch-card">
+          <div class="ch-top">
+            <span class="ch-num">CHAPTER 09</span>
+            <span class="badge b-todo">待开启</span>
+          </div>
+          <div class="ch-title">变分法、Fréchet 导数与无穷维优化</div>
+          <ul class="ch-list">
+            <li><span class="chk todo">○</span><span>§9.1 Fréchet 导数与 Gâteaux 导数</span></li>
+            <li><span class="chk todo">○</span><span>§9.2 概率测度空间上的 Wasserstein 几何与 Otto 微积分</span></li>
+          </ul>
+          <div class="ch-tags">
+            <span class="badge b-gen">Score Matching / Rectified Flow</span>
+            <span class="badge b-rl">函数空间策略梯度</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: Chapter 1 Core Notes -->
+    <section class="section" id="ch1-notes">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">02</span>第 1 章核心内容精讲（§1.1–§1.4）</h2>
+          <div class="section-desc">整理自 <code>notes/ch01_metric_spaces.md</code>，浓缩定义、核心定理与反例脉络</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- §1.1 & 1.2 -->
+        <div class="card">
+          <h3>§1.1–1.2 视角跃迁与度量空间 <span class="badge b-done">已掌握</span></h3>
+          <p><strong>核心思想</strong>：把整个函数（图像 $I(x,y)$、视频 $V(x,y,t)$、LLM 输出分布 $p_\theta(\cdot \mid c)$、神经网络算子）看作无穷维空间 $X$ 中的<strong>一个点</strong>。</p>
+          <div class="callout">
+            <div class="callout-title">定义 1.1（度量公理）</div>
+            映射 $d: X \times X \to \mathbb{R}$ 需满足：
+            <ol style="margin-top:4px;">
+              <li><strong>非负性</strong>：$d(x, y) \ge 0$（可由后三条推导）</li>
+              <li><strong>正定性/同一性</strong>：$d(x, y) = 0 \iff x = y$</li>
+              <li><strong>对称性</strong>：$d(x, y) = d(y, x)$</li>
+              <li><strong>三角不等式</strong>：$d(x, z) \le d(x, y) + d(y, z)$</li>
+            </ol>
+            若弱化正定性、允许不同点距离为 $0$，则称<strong>伪度量（Pseudometric）</strong>。
+          </div>
+          <p style="margin-top:10px;"><strong>同一个集合 $C[a,b]$，性格迥异的度量</strong>：</p>
+          <ul>
+            <li><strong>一致度量（$L^\infty$）</strong>：$d_\infty(f, g) = \sup_{t \in [a,b]} |f(t) - g(t)|$ —— 测最大缝隙，对局部尖峰高度敏感，<strong>完备</strong>。</li>
+            <li><strong>积分度量（$L^1 / L^2$）</strong>：$d_1(f,g)=\int_a^b |f-g|\,dt$，$d_2(f,g)=(\int_a^b |f-g|^2\,dt)^{1/2}$ —— 测整体平均误差，对孤立尖峰迟钝，<strong>不完备</strong>。</li>
+          </ul>
+        </div>
+
+        <!-- §1.4.1 & 1.4.2 -->
+        <div class="card">
+          <h3>§1.4.1–1.4.2 序列收敛与柯西列 <span class="badge b-done">已讲授</span></h3>
+          <p><strong>收敛强弱层级（在 $C[a, b]$ 上）</strong>：</p>
+          <div class="callout">
+            $$d_\infty \text{ 一致收敛} \;\Longrightarrow\; d_2 \text{ 均方收敛} \;\Longrightarrow\; d_1 \text{ 平均收敛}$$
+            $$d_\infty \text{ 一致收敛} \;\Longrightarrow\; \text{逐点收敛（反之皆不成立！）}$$
+          </div>
+          <p><strong>柯西列（Cauchy Sequence）</strong>：不依赖事先知道极限 $x$，仅用序列自身刻画“尾部任意两项一致抱团”：</p>
+          <p style="text-align:center;margin:8px 0;">$$\forall \varepsilon > 0,\ \exists N,\ \forall m, n \ge N \implies d(x_m, x_n) < \varepsilon$$</p>
+          <ul>
+            <li><strong>必成立</strong>：收敛列 $\implies$ 柯西列 $\implies$ 有界列。</li>
+            <li><strong>经典陷阱</strong>：$d(x_{n+1}, x_n) \to 0$（相邻步长趋零）<strong>不能</strong>推出柯西列！反例：调和级数 $x_n = \sum_{k=1}^n \frac{1}{k}$ 满足 $|x_{n+1}-x_n| \to 0$，但 $|x_{2n}-x_n| \to \ln 2 \approx 0.693$。</li>
+          </ul>
+        </div>
+
+        <!-- §1.4.3 Completeness Theorem -->
+        <div class="card">
+          <h3>定理 1.1：$(C[a,b], d_\infty)$ 的完备性三步法 <span class="badge b-done">核心范式</span></h3>
+          <p>空间完备 = <strong>每个柯西列都收敛到空间内部，空间没有“洞”</strong>。证明泛函空间完备的标准三步：</p>
+          <ol>
+            <li><strong>找候选极限</strong>：对固定 $t$，$|f_m(t)-f_n(t)| \le d_\infty(f_m, f_n)$，由实数 $\mathbb{R}$ 完备性得逐点极限 $f(t) := \lim_{n\to\infty} f_n(t)$。</li>
+            <li><strong>证度量收敛</strong>：对 $|f_n(t)-f_m(t)| < \varepsilon/2$ 令 $m \to \infty$ 得 $|f_n(t)-f(t)| \le \varepsilon/2$，再对左端取 $\sup_t$ 得 $d_\infty(f_n, f) \to 0$。</li>
+            <li><strong>证留在空间内（$\varepsilon/3$ 过桥技巧）</strong>：
+              $$|f(t)-f(t_0)| \le \underbrace{|f(t)-f_N(t)|}_{<\,\varepsilon/3} + \underbrace{|f_N(t)-f_N(t_0)|}_{<\,\varepsilon/3} + \underbrace{|f_N(t_0)-f(t_0)|}_{<\,\varepsilon/3} < \varepsilon$$
+              从而 $f \in C[a,b]$。</li>
+          </ol>
+        </div>
+
+        <!-- §1.4.3 Incompleteness & Completion -->
+        <div class="card">
+          <h3>核心反例：$(C[0,1], d_1 / d_2)$ 不完备与完备化 <span class="badge b-wip">习题 1.2 核心</span></h3>
+          <p>构造单侧斜坡函数列 $f_n \in C[0,1]$（在 $[\frac{1}{2}, \frac{1}{2}+\frac{1}{n}]$ 上从 $0$ 线性爬升至 $1$）：</p>
+          <ul>
+            <li>在 $d_1, d_2$ 下：$d_1(f_m, f_n) \le \frac{1}{n} \to 0$，$d_2(f_m, f_n) \le \frac{1}{\sqrt{n}} \to 0$，是<strong>货真价实的柯西列</strong>。</li>
+            <li>但在 $C[0,1]$ 内<strong>无连续极限</strong>（逼近 $t = 1/2$ 处的不连续阶跃函数），暴露了积分度量下连续函数空间的“洞”。</li>
+          </ul>
+          <div class="callout success">
+            <div class="callout-title">完备化（Completion）的伟大跨越</div>
+            发现空间有洞，就把所有柯西列的极限补进去：
+            <br/>• 有理数 $(\mathbb{Q}, |\cdot|) \xrightarrow{\text{填洞}} \text{实数集 } \mathbb{R}$
+            <br/>• 连续函数 $(C[a,b], d_2) \xrightarrow{\text{填洞}} \text{勒贝格希尔伯特空间 } L^2[a,b]$
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: Interactive Math Lab -->
+    <section class="section" id="lab">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">03</span>交互式函数空间实验室</h2>
+          <div class="section-desc">将 <code>code/ch01_completeness_demo.py</code> 与习题 1.1 反例可视化，拖动滑块直觉感受无穷维几何</div>
+        </div>
+      </div>
+
+      <div class="lab-tabs">
+        <button class="pill-btn active" onclick="switchLab('ramp', this)">实验 1：斜坡逼近阶跃（不完备性）</button>
+        <button class="pill-btn" onclick="switchLab('spike', this)">实验 2：三角脉冲（MSE 对坏点失明）</button>
+        <button class="pill-btn" onclick="switchLab('harmonic', this)">实验 3：调和级数（单步趋零 ≠ 收敛）</button>
+      </div>
+
+      <!-- Lab 1: Ramp -->
+      <div class="lab-panel" id="lab-ramp">
+        <div class="lab-grid">
+          <div>
+            <canvas id="canvasRamp" class="plot-canvas"></canvas>
+            <div class="slider-row">
+              <label for="sliderRamp">参数 $n$（对比 $f_n$ 与 $f_{2n}$）</label>
+              <input id="sliderRamp" type="range" min="2" max="128" value="6" step="1" oninput="drawRamp()" />
+              <span class="slider-val" id="valRamp">n = 6</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);">
+              蓝线为 $f_n(t)$，紫线为 $f_{2n}(t)$，阴影区为两者差值 $|f_{2n}(t) - f_n(t)|$（底宽 $1/n$，高恒为 $0.5$ 的三角形）。拖动 $n$ 增大，观察斜坡如何趋向于 $t=0.5$ 处的垂直跳变！
+            </p>
+          </div>
+          <div class="metric-readout">
+            <div class="metric-box">
+              <div class="metric-box-title">$d_1(f_n, f_{2n}) = \frac{1}{4n}$ （面积差）</div>
+              <div class="metric-box-num" id="rampD1" style="color:#059669;">0.041667</div>
+              <div class="metric-box-note">随 $n \to \infty$ 迅速趋近于 0 → 是 $d_1$-柯西列</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">$d_2(f_n, f_{2n}) = \frac{1}{\sqrt{12n}}$ （均方根差）</div>
+              <div class="metric-box-num" id="rampD2" style="color:#3b5bdb;">0.117851</div>
+              <div class="metric-box-note">随 $n \to \infty$ 趋近于 0 → 是 $d_2$-柯西列，但极限掉出 $C[0,1]$</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">$d_\infty(f_n, f_{2n}) \equiv 1 - \frac{n}{2n}$ （最大缝隙）</div>
+              <div class="metric-box-num" id="rampDinf" style="color:#e11d48;">0.500000</div>
+              <div class="metric-box-note">恒定为 0.5 绝不衰减 → 在 $d_\infty$ 下根本不是柯西列！</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">最大导数（Lipschitz 常数 / 斜率）</div>
+              <div class="metric-box-num" id="rampSlope" style="color:#d97706;">6.0</div>
+              <div class="metric-box-note">硬边缘逼近代价：斜率 $\sim n \to \infty$，诱发梯度爆炸或振铃</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab 2: Triangle Spike -->
+      <div class="lab-panel hidden" id="lab-spike">
+        <div class="lab-grid">
+          <div>
+            <canvas id="canvasSpike" class="plot-canvas"></canvas>
+            <div class="slider-row">
+              <label for="sliderSpike">脉冲窄度参数 $n$（底宽 $1/n$）</label>
+              <input id="sliderSpike" type="range" min="1" max="100" value="5" step="1" oninput="drawSpike()" />
+              <span class="slider-val" id="valSpike">n = 5</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);">
+              习题 1.1 第 2 题经典构造：脉冲宽度 $1/n \to 0$，但峰值高度死守 $1.0$。这直观解释了高清视频（数亿像素）中，局部严重伪影（如人脸坏块）为何会被全局 MSE 的 $1/N$ 平均项彻底稀释。
+            </p>
+          </div>
+          <div class="metric-readout">
+            <div class="metric-box">
+              <div class="metric-box-title">$d_1(f_n, 0) = \frac{1}{2n}$</div>
+              <div class="metric-box-num" id="spikeD1" style="color:#059669;">0.100000</div>
+              <div class="metric-box-note">面积迅速消失 → 全局 $L^1$ 误以为“几乎零误差”</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">MSE $= d_2(f_n, 0)^2 = \frac{1}{3n}$</div>
+              <div class="metric-box-num" id="spikeMSE" style="color:#3b5bdb;">0.066667</div>
+              <div class="metric-box-note">$d_2 = \frac{1}{\sqrt{3n}} \to 0$，MSE 衰减更快，完全掩盖局部异常</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">$d_\infty(f_n, 0) \equiv 1$（最坏像素误差）</div>
+              <div class="metric-box-num" style="color:#e11d48;">1.000000</div>
+              <div class="metric-box-note">人眼一眼就能看见的局部刺眼伪影，$d_\infty$ 始终报警！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lab 3: Harmonic -->
+      <div class="lab-panel hidden" id="lab-harmonic">
+        <div class="lab-grid">
+          <div>
+            <canvas id="canvasHarmonic" class="plot-canvas"></canvas>
+            <div class="slider-row">
+              <label for="sliderHarmonic">当前步数 $n$（对比单步差 vs $2n$ 跨度差）</label>
+              <input id="sliderHarmonic" type="range" min="2" max="500" value="20" step="1" oninput="drawHarmonic()" />
+              <span class="slider-val" id="valHarmonic">n = 20</span>
+            </div>
+            <p style="font-size:13px;color:var(--text-muted);">
+              调和级数 $x_n = \sum_{k=1}^n \frac{1}{k}$。虽然每一步走得越来越小，但从 $n$ 走到 $2n$ 的累计漂移始终逼近 $\ln 2 \approx 0.6931$，永远发散。对应 LLM 余弦退火学习率衰减时的“假收敛”警惕！
+            </p>
+          </div>
+          <div class="metric-readout">
+            <div class="metric-box">
+              <div class="metric-box-title">当前部分和 $x_n$</div>
+              <div class="metric-box-num" id="harmVal" style="color:var(--text);">3.59774</div>
+              <div class="metric-box-note">增长缓慢（$\approx \ln n + \gamma$），但最终趋于 $+\infty$</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">单步步长 $|x_{n+1} - x_n| = \frac{1}{n+1}$</div>
+              <div class="metric-box-num" id="harmStep" style="color:#059669;">0.047619</div>
+              <div class="metric-box-note">看似“停下来了”，仅看单步差极具欺骗性</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-box-title">跨区间漂移 $|x_{2n} - x_n|$</div>
+              <div class="metric-box-num" id="harmBlock" style="color:#e11d48;">0.680803</div>
+              <div class="metric-box-note">始终大于 $0.5$ 且逼近 $\ln 2 \approx 0.693147$，彻底打破柯西性！</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: AI Cross-Domain Mapping -->
+    <section class="section" id="ai-map">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">04</span>泛函分析 × LLM / 生成模型 / RL / 多模态 映射矩阵</h2>
+          <div class="section-desc">按 AI 研究方向筛选，打通“数学公理 → 模型现象 → 算法设计”的完整链路</div>
+        </div>
+      </div>
+
+      <div class="filter-bar" id="aiFilterBar">
+        <button class="pill-btn active" data-filter="all" onclick="filterAI('all', this)">全部领域 (12)</button>
+        <button class="pill-btn" data-filter="llm" onclick="filterAI('llm', this)">LLM 结构与优化</button>
+        <button class="pill-btn" data-filter="gen" onclick="filterAI('gen', this)">生成模型与视频</button>
+        <button class="pill-btn" data-filter="rl" onclick="filterAI('rl', this)">强化学习 RL &amp; 对齐</button>
+        <button class="pill-btn" data-filter="mm" onclick="filterAI('mm', this)">多模态表示</button>
+      </div>
+
+      <div class="grid-3" id="aiCardGrid">
+        <!-- LLM 1 -->
+        <div class="card ai-card" data-cat="llm">
+          <h3>参数距离 ≠ 函数距离（伪度量）<span class="badge b-llm">LLM</span></h3>
+          <p><strong>泛函对应</strong>：§1.2 伪度量与非单射映射 $\Phi: \Theta \to \mathcal{F}$。</p>
+          <p style="margin-top:6px;">Transformer 存在四大精确对称性（$W_Q/W_K$ 正缩放、RMSNorm 缩放、神经元/Head 置换、Softmax 平移），导致 $\|\theta_1-\theta_2\|_2 \to \infty$ 时输出分布仍逐点一致。</p>
+          <p style="margin-top:6px;font-size:12.5px;color:var(--accent);"><strong>工程启示</strong>：Weight Decay（参数空间正则）与分布空间正则有本质区别；Model Merging 需先做置换对齐。</p>
+        </div>
+
+        <!-- LLM 2 -->
+        <div class="card ai-card" data-cat="llm">
+          <h3>余弦退火下的“伪停机”警示 <span class="badge b-llm">LLM</span></h3>
+          <p><strong>泛函对应</strong>：§1.4 柯西列 vs 相邻步长趋零（调和级数反例）。</p>
+          <p style="margin-top:6px;">LLM 训练末期学习率 $\eta_t \to 0$ 时，$\|\theta_{t+1}-\theta_t\| = \eta_t \|g_t\| \to 0$ 仅说明单步变短，不代表参数序列是柯西列或已到极小点。</p>
+          <p style="margin-top:6px;font-size:12.5px;color:var(--accent);"><strong>工程启示</strong>：需结合验证集 Loss 曲线、跨大窗口参数位移与梯度范数综合判断是否真收敛。</p>
+        </div>
+
+        <!-- LLM 3 -->
+        <div class="card ai-card" data-cat="llm">
+          <h3>谱范数、Attention 算子与优化器几何 <span class="badge b-llm">LLM</span></h3>
+          <p><strong>泛函对应</strong>：Ch2 算子范数 · Ch3 正交投影 · Ch5 对偶空间 · Ch6 紧算子谱。</p>
+          <p style="margin-top:6px;"><strong>Muon 优化器</strong>本质是用矩阵谱范数控制权重更新幅度；<strong>Adam/Shampoo</strong> 体现参数空间与梯度对偶空间的非欧几里得几何；<strong>连续 Self-Attention</strong> 本质是希尔伯特空间上的核积分算子。</p>
+          <p style="margin-top:6px;font-size:12.5px;color:var(--text-muted);">路线定位：将在第 2、3、5、6 章系统推导。</p>
+        </div>
+
+        <!-- Gen 1 -->
+        <div class="card ai-card" data-cat="gen">
+          <h3>像素 MSE 模糊与感知伪度量 <span class="badge b-gen">生成模型</span></h3>
+          <p><strong>泛函对应</strong>：§1.2–1.3 $d_2$ vs $d_\infty$ 与特征空间诱导伪度量。</p>
+          <p style="margin-top:6px;">视频未来帧多模态不确定时，像素级 $d_2$（MSE）最优解是条件均值（导致模糊鬼影），且高清画面下对局部坏点失明（三角脉冲反例）。<strong>LPIPS / VAE Latent 距离</strong>用非单射编码器构造感知伪度量，丢弃无关高频噪声。</p>
+        </div>
+
+        <!-- Gen 2 -->
+        <div class="card ai-card" data-cat="gen">
+          <h3>硬边缘逼近与函数空间“空洞” <span class="badge b-gen">生成模型</span></h3>
+          <p><strong>泛函对应</strong>：§1.4 $(C[0,1], d_2)$ 不完备性与斜坡函数反例。</p>
+          <p style="margin-top:6px;">真实图像/视频充满锐利物体轮廓（跳变不连续）。光滑网络在 $L^2$ 下逼近硬边缘时形成 $d_2$-柯西列但极限落出 $C[0,1]$，代价是局部导数 $\sim n \to \infty$，诱发梯度爆炸或 <strong>Gibbs 振铃伪影</strong>。</p>
+          <p style="margin-top:6px;font-size:12.5px;color:var(--accent);"><strong>理论出口</strong>：必须升级到 $L^2$、有界变差空间 $BV$ 或 Sobolev 空间（Ch8）。</p>
+        </div>
+
+        <!-- Gen 3 -->
+        <div class="card ai-card" data-cat="gen">
+          <h3>Diffusion / Flow ODE 轨迹收敛 <span class="badge b-gen">生成模型</span></h3>
+          <p><strong>泛函对应</strong>：§1.4 $(C[0,T], d_\infty)$ 完备性 · §1.5 不动点 · Ch9 Wasserstein。</p>
+          <p style="margin-top:6px;">采样步数加密（$\Delta t \to 0$）得到一列连续轨迹 $x^{(N)}(t) \in C[0,T]$。$(C[0,T], d_\infty)$ 的完备性保证了 Picard 迭代必然收敛到唯一真轨迹；而 Rectified Flow 拉直轨迹则直接源于 Ch9 的最优传输与 Otto 微积分。</p>
+        </div>
+
+        <!-- RL 1 -->
+        <div class="card ai-card" data-cat="rl">
+          <h3>KL 散度不对称：SFT vs PPO/GRPO <span class="badge b-rl">RL / 对齐</span></h3>
+          <p><strong>泛函对应</strong>：习题 1.1 第 3 题（KL 满足非负/正定，但违反对称性与三角不等式）。</p>
+          <p style="margin-top:6px;"><strong>Forward KL</strong>（SFT 预训练）$\to$ <strong>Mode-Covering（覆峰）</strong>，不敢漏模式，多样性高但易“和稀泥”；<strong>Reverse KL</strong>（PPO / GRPO 惩罚 $D_{\mathrm{KL}}(\pi_\theta \| \pi_{\mathrm{ref}})$）$\to$ <strong>Mode-Seeking（寻峰）</strong>，防 Reward Hacking 且回答锐利，但易引发 Mode Collapse 模板化。</p>
+        </div>
+
+        <!-- RL 2 -->
+        <div class="card ai-card" data-cat="rl">
+          <h3>Bellman 算子与巴拿赫压缩映射 <span class="badge b-rl">RL 核心</span></h3>
+          <p><strong>泛函对应</strong>：§1.4 完备性 + §1.5 巴拿赫不动点定理（下节重点！）。</p>
+          <p style="margin-top:6px;">在有界值函数空间 $(\mathcal{B}(\mathcal{S}), d_\infty)$ 上，因为折扣因子 $\gamma \in (0, 1)$，Bellman 最优算子满足：
+          $$\|\mathcal{T}^* V_1 - \mathcal{T}^* V_2\|_\infty \le \gamma \|V_1 - V_2\|_\infty$$
+          完备空间 + $\gamma$-压缩直接保证了<strong>最优值函数 $V^*$ 唯一存在</strong>，且 Value Iteration 以 $\gamma^k$ 指数级收敛！</p>
+        </div>
+
+        <!-- RL 3 -->
+        <div class="card ai-card" data-cat="rl">
+          <h3>TRPO / 自然策略梯度与函数空间信任域 <span class="badge b-rl">RL 优化</span></h3>
+          <p><strong>泛函对应</strong>：§1.3 函数空间几何 + Ch5 对偶空间 / 镜像下降（Mirror Descent）。</p>
+          <p style="margin-top:6px;">策略参数的小欧氏扰动可能让动作分布剧烈坍塌。<strong>TRPO / NPG / PPO</strong> 本质是在策略分布流形上用 KL 的二阶局域度量（Fisher 信息矩阵）定义步长约束，避免参数空间伪度量的误导。</p>
+        </div>
+
+        <!-- RL 4 -->
+        <div class="card ai-card" data-cat="rl">
+          <h3>函数逼近下的“致命三角”与投影算子 <span class="badge b-rl">RL 理论</span></h3>
+          <p><strong>泛函对应</strong>：Ch3 正交投影算子 $\Pi$ + Ch2 算子范数。</p>
+          <p style="margin-top:6px;">表格型 RL 在 $d_\infty$ 下严格压缩，但深度 RL 引入神经网络近似后需叠加投影算子 $\Pi \mathcal{T}$。由于 $L^2$ 正交投影在 $d_\infty$ 下<strong>不再是非扩张算子</strong>，离策略 + Bootstrapping + 函数逼近可能破坏压缩性而发散（Deadly Triad）。</p>
+        </div>
+
+        <!-- MM 1 -->
+        <div class="card ai-card" data-cat="mm">
+          <h3>CLIP 跨模态共享度量空间 <span class="badge b-mm">多模态</span></h3>
+          <p><strong>泛函对应</strong>：§1.3 度量嵌入 + Ch3 单位超球面内积几何。</p>
+          <p style="margin-top:6px;">文本空间 $X$ 与图像/视频空间 $Y$ 异构，原本无法定义跨模态距离。对比学习通过双塔编码器 $f: X \to Z,\ g: Y \to Z$ 将二者嵌入同一共享内积/度量空间 $(Z, d)$，使语义相似样本在超球面上拉近。</p>
+        </div>
+
+        <!-- MM 2 -->
+        <div class="card ai-card" data-cat="mm">
+          <h3>跨模态分布对齐与 RKHS / MMD <span class="badge b-mm">多模态</span></h3>
+          <p><strong>泛函对应</strong>：Ch7 再生核希尔伯特空间（RKHS）与 Mercer 定理。</p>
+          <p style="margin-top:6px;">在图文/音视频对齐与域自适应中，可通过核映射把整个概率分布嵌入 RKHS 的单个均值点，用最大均值差异（MMD）在无穷维希尔伯特空间里直接计算两个模态分布的严格距离。</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 5: Exercises & Weak Points -->
+    <section class="section" id="exercises">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">05</span>习题档案、批改复盘与易错清单</h2>
+          <div class="section-desc">同步自 <code>exercises/ch01_exercises.tex</code> 与 <code>PROGRESS.md</code></div>
+        </div>
+      </div>
+
+      <!-- Weak points summary -->
+      <div class="callout warn" style="margin-bottom:20px;">
+        <div class="callout-title">⚠️ 当前薄弱点 &amp; 复习重点（来自 PROGRESS.md）</div>
+        <ol style="padding-left:18px;margin-top:6px;">
+          <li><strong>$\sup$ 不等式标准写法</strong>：先固定 $t$ 放缩出与 $t$ 无关的常数上界，再对左端取 $\sup$（避免直接拆 $\sup$ 或出现变量笔误）。</li>
+          <li><strong>Weierstrass 极值定理本质</strong>：闭区间 $[0,1]$ 上 $\sup = \max$ 的本质是<strong>紧集（有界闭集）</strong>；开区间 $(0,1)$ 既有无界问题（$1/x$），也有有界但取不到最大值问题（$f(x)=x$）。</li>
+          <li><strong>KL 散度公理辨析</strong>：满足非负性（Gibbs 不等式）和正定性，但<strong>同时违反对称性与三角不等式</strong>；熟记 Forward KL（覆峰）vs Reverse KL（寻峰）。</li>
+        </ol>
+      </div>
+
+      <div class="grid-2">
+        <!-- Ex 1.1 -->
+        <div class="card">
+          <h3>习题 1.1：度量空间基础 <span class="badge b-done">已完成并批改</span></h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:18%;">题号</th>
+                  <th>考点与作答表现</th>
+                  <th style="width:28%;">批改关键收获</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><strong>Q1.1-1</strong></td>
+                  <td>证明 $(C[0,1], d_\infty)$ 三角不等式；分析闭区间 vs 开区间差异。主线正确，$1/x$ 反例精准。</td>
+                  <td>掌握“先固定 $t$ 再取 $\sup$”；补齐紧集上的 Weierstrass 极值定理。</td>
+                </tr>
+                <tr>
+                  <td><strong>Q1.1-2</strong></td>
+                  <td>构造三角波脉冲 $f_n$ 使 $d_1 \to 0$ 而 $d_\infty \equiv 1$，并联系 MSE 缺陷。构造与计算完全正确！</td>
+                  <td>显式检查分段点连续性；推广至 $d_2^2 = \frac{1}{3n} \to 0$，深化高清视频局部伪影稀释直觉。</td>
+                </tr>
+                <tr>
+                  <td><strong>Q1.1-3</strong></td>
+                  <td>核对 $D_{\mathrm{KL}}(p\|q)$ 的四条度量公理并分析 LLM 优化影响。抓住正定性与非对称性。</td>
+                  <td>纠正：KL 满足非负性（Gibbs）且违反三角不等式；补齐 Forward vs Reverse KL 机制。</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Ex 1.2 -->
+        <div class="card" style="border-color: var(--wip-bd);">
+          <h3>习题 1.2：收敛、柯西列与完备性 <span class="badge b-wip">待提交作答</span></h3>
+          <p style="margin-bottom:10px;">源文件：<code>exercises/ch01_exercises.tex</code>（可在 Remote Agents 中提交解答并自动批改）</p>
+          <ul>
+            <li><strong>Q1.2-1【基础证明与反例】</strong>：
+              (1) 证明收敛列必是柯西列，且柯西列必有界；
+              (2) 举 $\mathbb{R}$ 中反例说明 $d(x_{n+1}, x_n) \to 0 \not\implies$ 柯西列，并联系余弦退火“伪停机”。
+            </li>
+            <li><strong>Q1.2-2【不完备性核心证明】</strong>：
+              (1) 证明斜坡函数列 $f_n$ 在 $(C[0,1], d_2)$ 中是柯西列；
+              (2) 用反证法证明不存在 $g \in C[0,1]$ 使 $d_2(f_n, g) \to 0$，从而 $(C[0,1], d_2)$ 不完备。
+            </li>
+            <li><strong>Q1.2-3【定理洞察 × DL】</strong>：
+              (1) 在 $\varepsilon/3$ 论证中，将一致收敛弱化为逐点收敛时哪一步失效？（结合 $f_n(t)=t^n$）；
+              (2) 分析斜坡斜率 $n \to \infty$ 对网络权重范数、Lipschitz 常数与梯度爆炸/振铃的启示。
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 6: Q&A Knowledge Base -->
+    <section class="section" id="qa">
+      <div class="section-head">
+        <div>
+          <h2><span class="section-num">06</span>深度 Q&amp;A 知识库</h2>
+          <div class="section-desc">汇总本课程会话与习题批改中所有高价值追问，支持关键词搜索与分类筛选</div>
+        </div>
+      </div>
+
+      <div class="filter-bar">
+        <button class="pill-btn active" onclick="filterQA('all', this)">全部 Q&amp;A (8)</button>
+        <button class="pill-btn" onclick="filterQA('llm', this)">LLM / RL</button>
+        <button class="pill-btn" onclick="filterQA('gen', this)">生成模型</button>
+        <button class="pill-btn" onclick="filterQA('math', this)">泛函核心直觉</button>
+        <input class="search-input" type="text" id="qaSearch" placeholder="🔍 搜索关键词（如 柯西、KL、对称、完备）..." oninput="searchQA()" />
+      </div>
+
+      <div class="accordion" id="qaList">
+        <!-- QA 1 -->
+        <details class="qa-item" data-cat="llm" open>
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q1</span>
+              <span>大语言模型里，真的存在“参数欧氏距离非常大，但输出概率分布完全一致”的情况吗？</span>
+              <span class="badge b-llm">LLM</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p><strong>不仅存在，而且是严格逐点相等、普遍存在，甚至可以让欧氏距离趋于无穷大！</strong> Transformer 架构中至少有 4 类精确对称性会直接产生这种现象：</p>
+            <ol>
+              <li><strong>正尺度缩放对称性（欧氏距离可任意大）</strong>：对 ReLU / SwiGLU FFN，任取 $c = 10000 > 0$，令 $W_1' = c W_1,\, W_2' = \frac{1}{c} W_2$，输出丝毫不变；在 Attention 中令 $W_Q' = W_Q M,\, W_K' = W_K (M^\top)^{-1}$（$M$ 为任意可逆矩阵），$Q' (K')^\top = Q K^\top$ 严格不变，但参数距离可以任意大。</li>
+              <li><strong>RMSNorm / LayerNorm 缩放不变性</strong>：$\mathrm{RMSNorm}(c h) = \mathrm{RMSNorm}(h)$（$c > 0$），放大归一化层前线性层权重 1000 倍，输出分布纹丝不动。</li>
+              <li><strong>神经元与 Attention Head 置换对称性</strong>：重排 FFN 隐藏层神经元或 Multi-Head 编号，函数完全相同，展平后的参数向量却几乎正交。</li>
+              <li><strong>Softmax 平移不变性</strong>：给 LM Head 所有词表 logits 加上常数 $C = 10^6$，Softmax 后概率分布严格不变。</li>
+            </ol>
+            <p><strong>泛函本质</strong>：参数空间到函数空间的映射 $\Phi: \Theta \to \mathcal{F}$ 严重多对一，函数距离拉回参数空间只是<strong>伪度量</strong>。这也解释了为什么独立训练的 LLM 不能直接权重平均做 Model Merging。</p>
+          </div>
+        </details>
+
+        <!-- QA 2 -->
+        <details class="qa-item" data-cat="math">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q2</span>
+              <span>柯西序列是专门为了泛函分析产生的吗？还是在一般序列中就有？</span>
+              <span class="badge b-todo">历史与直觉</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p><strong>不是专门为泛函产生的</strong>，它最早诞生于经典实数列，比泛函分析早了近一个世纪，经历了三段演进：</p>
+            <ol>
+              <li><strong>1821 年（普通实数列）</strong>：柯西为了在不预先知道极限 $L$ 的前提下判断数列/级数是否收敛，提出“内部越往后越抱团”的内蕴判别法 $|a_n - a_m| < \varepsilon$。</li>
+              <li><strong>19 世纪下半叶（实数公理化）</strong>：康托尔等人发现有理数集 $\mathbb{Q}$ 里逼近 $\sqrt{2}$ 的柯西列没有极限点（有“洞”），于是用柯西列等价类填洞构造了完备实数集 $\mathbb{R}$。</li>
+              <li><strong>1906 年至今（度量空间与泛函分析）</strong>：弗雷歇把 $|a_n - a_m|$ 推广成抽象距离 $d(x_n, x_m)$。在有限维 $\mathbb{R}^n$ 中空间天然完备，但进入无穷维函数空间（如 $(C[0,1], d_2)$），“洞”再次出现，柯西列与完备性因此成为泛函分析的核心支柱。</li>
+            </ol>
+          </div>
+        </details>
+
+        <!-- QA 3 -->
+        <details class="qa-item" data-cat="math">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q3</span>
+              <span>有理数集 $\mathbb{Q}$ 不具备完备性吗？完备性为什么这么重要？不完备会有什么后果？</span>
+              <span class="badge b-todo">核心基础</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p><strong>是的</strong>，在通常绝对值距离 $|x - y|$ 下，$\mathbb{Q}$ 千疮百孔（$\sqrt{2}, \pi, e$ 全都是洞），不具备完备性。泛函分析把“完备的赋范/内积空间”专门命名为<strong>巴拿赫空间</strong>和<strong>希尔伯特空间</strong>，因为一旦缺乏完备性会引发 4 个灾难性后果：</p>
+            <ol>
+              <li><strong>迭代算法扑空（不动点定理失效）</strong>：在 $\mathbb{Q}$ 上用牛顿迭代解 $x^2 - 2 = 0$，每步都是有理数且构成柯西列，却落进 $\sqrt{2}$ 的空洞。在 AI 中会直接导致 Bellman 迭代、DEQ 与 Diffusion ODE 失去存在唯一性保障。</li>
+              <li><strong>优化下界存在但最优解不存在（最佳逼近失效）</strong>：在 $\mathbb{Q}$ 上最小化 $(x^2-2)^2$，或在 $(C[0,1], d_2)$ 上拟合带清晰边缘的图像，Loss 可以无限逼近 $0$，但真正取到最小值的点不在空间内。</li>
+              <li><strong>无穷级数与正交展开掉出空间</strong>：傅里叶级数部分和是光滑函数的柯西列，没有 $L^2$ 完备性，求和后的极限无法留在空间内。</li>
+              <li><strong>微积分与泛函四大定理全面崩塌</strong>：$\mathbb{Q}$ 上连介值定理都失效；巴拿赫空间四大基本定理底层依赖的 Baire 纲定理全部要求完备性。</li>
+            </ol>
+            <p><strong>一句话总结</strong>：完备性 = 放心取极限和做迭代的安全许可证；空间有洞就通过<strong>完备化</strong>把洞填满（$\mathbb{Q}\to\mathbb{R}$，$(C, d_2)\to L^2$）。</p>
+          </div>
+        </details>
+
+        <!-- QA 4 -->
+        <details class="qa-item" data-cat="llm">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q4</span>
+              <span>KL 散度是严格的度量吗？它的不对称性在 LLM 预训练（SFT）和 RL 对齐（PPO / GRPO）中带来什么区别？</span>
+              <span class="badge b-rl">RL / 对齐</span>
+              <span class="badge b-llm">LLM</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p><strong>不是度量！</strong>逐条核对定义 1.1：</p>
+            <ul>
+              <li><strong>非负性（满足）</strong>：由 Gibbs 不等式（$\ln x \le x - 1$）严格保证 $D_{\mathrm{KL}}(p\|q) \ge 0$。</li>
+              <li><strong>正定性（满足）</strong>：$D_{\mathrm{KL}}(p\|q) = 0 \iff p = q$。</li>
+              <li><strong>对称性（违反）</strong>：$D_{\mathrm{KL}}(p\|q) \neq D_{\mathrm{KL}}(q\|p)$。</li>
+              <li><strong>三角不等式（违反）</strong>：例如 $p=(0.9,0.1), r=(0.5,0.5), q=(0.1,0.9)$ 时，$D_{\mathrm{KL}}(p\|q)\approx 1.758 > 0.368 + 0.511 = 0.879$（KL 局部像平方距离而非一次距离）。</li>
+            </ul>
+            <div class="callout rl">
+              <div class="callout-title">不对称性在 LLM &amp; RL 优化中的核心分野</div>
+              • <strong>Forward KL：$\min_\theta D_{\mathrm{KL}}(p_{\mathrm{data}} \| p_\theta)$（预训练 / SFT 交叉熵）→ Mode-Covering（覆峰）</strong><br/>
+              只要真实数据有概率（$p_{\mathrm{data}}(x) > 0$），模型敢给 $p_\theta(x)\to 0$ 就会受到 $+\infty$ 惩罚。模型被迫覆盖所有模式，多样性高，但也容易在多峰之间“和稀泥”产生模糊或幻觉。<br/><br/>
+              • <strong>Reverse KL：$\min_\theta D_{\mathrm{KL}}(\pi_\theta \| \pi_{\mathrm{ref}})$（PPO / GRPO RLHF 惩罚）→ Mode-Seeking（寻峰）</strong><br/>
+              若参考模型 $\pi_{\mathrm{ref}}(x)\approx 0$，新策略绝不敢乱给概率（强力压制 Reward Hacking 和胡说八道）；但直接放弃参考模型的某些合法模式（令 $\pi_\theta(x)=0$）完全不受罚！因此策略聚焦到高奖励的少数模式上，回答锐利精准，代价是多样性下降（Mode Collapse / 回答模板化）。
+            </div>
+          </div>
+        </details>
+
+        <!-- QA 5 -->
+        <details class="qa-item" data-cat="math">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q5</span>
+              <span>为什么闭区间 $[0, 1]$ 上 $d_\infty$ 可以写成 $\max$，而开区间 $(0, 1)$ 上可能连 $d_\infty$ 都无法良定义？</span>
+              <span class="badge b-todo">习题 1.1 复盘</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p>核心在于<strong>紧性（Compactness）与 Weierstrass 极值定理</strong>：</p>
+            <ul>
+              <li>闭区间 $[0, 1]$ 是 $\mathbb{R}$ 中的<strong>有界闭集（紧集）</strong>。两个连续函数之差的绝对值 $|f - g|$ 依然连续，在紧集上<strong>必有界且必能在某一点取到最大值</strong>，因此 $d_\infty(f, g) < +\infty$ 且 $\sup$ 可安全写作 $\max$。</li>
+              <li>开区间 $(0, 1)$ <strong>不是紧集</strong>，会出现两种病态：
+                <ol>
+                  <li><strong>无界导致距离发散</strong>：如 $f(x) = \frac{1}{x} \in C(0, 1)$，在区间内每一点都有有限值，但整体无界，$d_\infty(f, 0) = +\infty$；</li>
+                  <li><strong>有界但取不到最大值</strong>：如 $f(x) = x \in C(0, 1)$，上确界 $\sup_{x \in (0,1)} |x| = 1$，但在开区间内部永远达不到 $1$，不存在 $\max$。</li>
+                </ol>
+              </li>
+            </ul>
+          </div>
+        </details>
+
+        <!-- QA 6 -->
+        <details class="qa-item" data-cat="llm">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q6</span>
+              <span>为什么“相邻两步距离趋近于 0”不能推出序列是柯西列？这对深度学习训练有何警示？</span>
+              <span class="badge b-llm">LLM 优化</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p>柯西列要求的是<strong>尾部任意两项（无论下标隔多远）</strong>都一致靠近，而 $d(x_{n+1}, x_n) \to 0$ 只管相邻一步。</p>
+            <p><strong>经典反例</strong>：调和级数部分和 $x_n = \sum_{k=1}^n \frac{1}{k}$。相邻步长 $|x_{n+1}-x_n| = \frac{1}{n+1} \to 0$，但把 $n+1$ 到 $2n$ 这一整段加起来：
+            $$|x_{2n} - x_n| = \frac{1}{n+1} + \frac{1}{n+2} + \cdots + \frac{1}{2n} \ge n \cdot \frac{1}{2n} = \frac{1}{2} \quad (\text{精确极限为 } \ln 2 \approx 0.6931)$$
+            所以它可以慢吞吞地漂移到正无穷（可在上方<strong>实验室实验 3</strong>亲自拖动体验）。</p>
+            <p><strong>DL 警示</strong>：使用 Cosine Annealing 或 $1/t$ 学习率衰减时，单步权重更新量 $\|\theta_{t+1}-\theta_t\| = \eta_t \|g_t\|$ 会自然趋近于 $0$，这可能是被学习率“冻住”的假收敛，并不意味着优化已经抵达真极小点。</p>
+          </div>
+        </details>
+
+        <!-- QA 7 -->
+        <details class="qa-item" data-cat="gen">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q7</span>
+              <span>为什么视频/图像生成里全局 MSE 会“看漏”局部严重伪影，还会导致画面发糊？</span>
+              <span class="badge b-gen">生成模型</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p>这背后是 $L^2$ 积分度量（MSE）的两个几何天性：</p>
+            <ol>
+              <li><strong>平均稀释效应（三角脉冲反例）</strong>：在习题 1.1 第 2 题中，宽度为 $1/n$、高度恒为 $1$ 的脉冲函数满足 $d_1 = \frac{1}{2n} \to 0$ 且 $\mathrm{MSE} = \frac{1}{3n} \to 0$，但最坏误差 $d_\infty \equiv 1$。在高清视频（数亿像素）中，人脸局部扭曲或坏点在全局平均 MSE 里被 $1/N$ 彻底淹没。</li>
+              <li><strong>条件均值模糊效应</strong>：给定上一帧，下一帧存在多种合理可能（例如物体向左或向右移动），在 $L^2$ 度量下使期望平方距离最小的点是所有可能帧的<strong>算术均值</strong>，叠加出来就是模糊的鬼影。</li>
+            </ol>
+            <p>因此现代视频生成普遍采用 <strong>VAE Latent 空间 + 感知损失（LPIPS）/ 对抗损失 / Diffusion / Flow Matching</strong> 来替代裸像素 MSE。</p>
+          </div>
+        </details>
+
+        <!-- QA 8 -->
+        <details class="qa-item" data-cat="math">
+          <summary>
+            <div class="qa-q-left">
+              <span class="qa-num">Q8</span>
+              <span>【习题 1.2 思路锦囊】把一致收敛弱化为逐点收敛时，$\varepsilon/3$ 证明到底卡在哪一步？（不含剧透答案）</span>
+              <span class="badge b-wip">思考提示</span>
+            </div>
+            <span class="qa-chevron">▼</span>
+          </summary>
+          <div class="qa-body">
+            <p>在定理 1.1 的 $\varepsilon/3$ 不等式中：
+            $$|f(t) - f(t_0)| \le |f(t) - f_N(t)| + |f_N(t) - f_N(t_0)| + |f_N(t_0) - f(t_0)|$$
+            你可以按下面两个问题自己检查一下：</p>
+            <ol>
+              <li>我们先选了一个固定的下标 $N$，再根据 $f_N$ 的连续性去挑邻域半径 $\delta$，最后放进来任意一个满足 $|t - t_0| < \delta$ 的动点 $t$。如果只有<strong>逐点收敛</strong>，我们选出来的 $N$ 是依赖于 $t_0$ 的——那对于旁边新来的 $t$，<strong>第一项 $|f(t) - f_N(t)|$ 还能保证小于 $\varepsilon/3$ 吗？</strong></li>
+              <li>拿 $f_n(t) = t^n$ 在 $t_0 = 1$ 附近试试：无论你先固定多大的 $N$（比如 $N = 1000$），只要选一个极其靠近 $1$ 的点 $t = 0.9999$，看看 $t^N$ 是接近 $1$ 还是接近极限 $f(t) = 0$？答案就呼之欲出了！</li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <footer style="text-align:center;padding-top:24px;border-top:1px solid var(--border);color:var(--text-muted);font-size:12.5px;">
+      Functional Analysis for Deep Learning · 个人学习看板 · 生成路径：<code>functional-analysis-for-dl/index.html</code>
+    </footer>
+  </main>
+</div>
+
+<script>
+  // Theme toggle
+  function initTheme() {
+    const saved = localStorage.getItem('fa-dl-theme');
+    if (saved === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    }
+    updateThemeBtn();
+  }
+  function toggleTheme() {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    if (isDark) {
+      document.documentElement.removeAttribute('data-theme');
+      localStorage.setItem('fa-dl-theme', 'light');
+    } else {
+      document.documentElement.setAttribute('data-theme', 'dark');
+      localStorage.setItem('fa-dl-theme', 'dark');
+    }
+    updateThemeBtn();
+    redrawActiveLab();
+  }
+  function updateThemeBtn() {
+    const btn = document.getElementById('themeToggleBtn');
+    if (!btn) return;
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    btn.textContent = isDark ? '☀️ 切换浅色模式' : '🌙 切换深色模式';
+  }
+
+  // Sidebar active highlight on scroll
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.sidebar .nav-link');
+  window.addEventListener('scroll', () => {
+    let current = 'overview';
+    sections.forEach(sec => {
+      const top = sec.offsetTop - 120;
+      if (window.scrollY >= top) current = sec.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.getAttribute('href') === '#' + current);
+    });
+  }, { passive: true });
+
+  // AI mapping filter
+  function filterAI(cat, btn) {
+    document.querySelectorAll('#aiFilterBar .pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.ai-card').forEach(card => {
+      card.classList.toggle('hidden', cat !== 'all' && card.dataset.cat !== cat);
+    });
+  }
+
+  // QA filter & search
+  let currentQACat = 'all';
+  function filterQA(cat, btn) {
+    currentQACat = cat;
+    btn.parentElement.querySelectorAll('.pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    searchQA();
+  }
+  function searchQA() {
+    const q = (document.getElementById('qaSearch').value || '').trim().toLowerCase();
+    document.querySelectorAll('#qaList .qa-item').forEach(item => {
+      const catMatch = currentQACat === 'all' || item.dataset.cat === currentQACat;
+      const textMatch = !q || item.textContent.toLowerCase().includes(q);
+      item.classList.toggle('hidden', !(catMatch && textMatch));
+    });
+  }
+
+  // Interactive Lab tabs & Canvas plots
+  let activeLab = 'ramp';
+  function switchLab(name, btn) {
+    activeLab = name;
+    document.querySelectorAll('.lab-tabs .pill-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    ['ramp', 'spike', 'harmonic'].forEach(k => {
+      document.getElementById('lab-' + k).classList.toggle('hidden', k !== name);
+    });
+    redrawActiveLab();
+  }
+  function redrawActiveLab() {
+    if (activeLab === 'ramp') drawRamp();
+    else if (activeLab === 'spike') drawSpike();
+    else drawHarmonic();
+  }
+
+  function setupCanvas(id) {
+    const canvas = document.getElementById(id);
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(rect.width, 320);
+    const h = Math.max(rect.height, 260);
+    canvas.width = w * dpr;
+    canvas.height = h * dpr;
+    const ctx = canvas.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    return {
+      ctx, w, h,
+      grid: isDark ? '#334155' : '#cbd5e1',
+      axis: isDark ? '#94a3b8' : '#475569',
+      text: isDark ? '#cbd5e1' : '#334155'
+    };
+  }
+
+  function drawAxes(ctx, w, h, pad, xLabel, yLabel, xTicks, yTicks, colors) {
+    ctx.strokeStyle = colors.grid;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    xTicks.forEach(tk => {
+      const px = pad.l + tk.pos * (w - pad.l - pad.r);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, h - pad.b); ctx.stroke();
+    });
+    yTicks.forEach(tk => {
+      const py = h - pad.b - tk.pos * (h - pad.t - pad.b);
+      ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(w - pad.r, py); ctx.stroke();
+    });
+    ctx.setLineDash([]);
+
+    ctx.strokeStyle = colors.axis;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, pad.t);
+    ctx.lineTo(pad.l, h - pad.b);
+    ctx.lineTo(w - pad.r, h - pad.b);
+    ctx.stroke();
+
+    ctx.fillStyle = colors.text;
+    ctx.font = '12px ui-monospace, SFMono-Regular, Menlo, monospace';
+    ctx.textAlign = 'center';
+    xTicks.forEach(tk => {
+      const px = pad.l + tk.pos * (w - pad.l - pad.r);
+      ctx.fillText(tk.label, px, h - pad.b + 18);
+    });
+    ctx.textAlign = 'right';
+    yTicks.forEach(tk => {
+      const py = h - pad.b - tk.pos * (h - pad.t - pad.b);
+      ctx.fillText(tk.label, pad.l - 8, py + 4);
+    });
+
+    ctx.textAlign = 'right';
+    ctx.fillText(xLabel, w - pad.r, h - 6);
+    ctx.textAlign = 'left';
+    ctx.fillText(yLabel, pad.l + 6, pad.t - 8);
+  }
+
+  function fRamp(t, n) {
+    if (t <= 0.5) return 0;
+    if (t >= 0.5 + 1 / n) return 1;
+    return n * (t - 0.5);
+  }
+
+  function drawRamp() {
+    const n = parseInt(document.getElementById('sliderRamp').value, 10);
+    const m = 2 * n;
+    document.getElementById('valRamp').textContent = 'n = ' + n;
+    document.getElementById('rampD1').textContent = (1 / (4 * n)).toFixed(6);
+    document.getElementById('rampD2').textContent = (1 / Math.sqrt(12 * n)).toFixed(6);
+    document.getElementById('rampDinf').textContent = (0.5).toFixed(6);
+    document.getElementById('rampSlope').textContent = n.toFixed(1);
+
+    const { ctx, w, h, grid, axis, text } = setupCanvas('canvasRamp');
+    const pad = { l: 46, r: 22, t: 28, b: 36 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const toX = t => pad.l + t * pw;
+    const toY = y => h - pad.b - (y / 1.15) * ph;
+
+    drawAxes(ctx, w, h, pad, 't ∈ [0, 1]', 'f(t)',
+      [{pos:0,label:'0'},{pos:0.25,label:'0.25'},{pos:0.5,label:'0.5'},{pos:0.75,label:'0.75'},{pos:1,label:'1'}],
+      [{pos:0,label:'0'},{pos:0.5/1.15,label:'0.5'},{pos:1/1.15,label:'1.0'}],
+      { grid, axis, text });
+
+    // Shaded diff region between f_n and f_{2n}
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(toX(0.5), toY(0));
+    ctx.lineTo(toX(0.5 + 1/m), toY(1));
+    ctx.lineTo(toX(0.5 + 1/n), toY(1));
+    ctx.lineTo(toX(0.5), toY(0));
+    ctx.closePath();
+    ctx.fill();
+
+    // Limit step function dashed
+    ctx.strokeStyle = 'rgba(148,163,184,0.65)';
+    ctx.setLineDash([5, 5]);
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.moveTo(toX(0.5), toY(0));
+    ctx.lineTo(toX(0.5), toY(1));
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // f_n(t)
+    ctx.strokeStyle = '#3b5bdb';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(0.5), toY(0));
+    ctx.lineTo(toX(Math.min(1, 0.5 + 1/n)), toY(fRamp(Math.min(1, 0.5 + 1/n), n)));
+    ctx.lineTo(toX(1), toY(1));
+    ctx.stroke();
+
+    // f_{2n}(t)
+    ctx.strokeStyle = '#7c3aed';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(0.5), toY(0));
+    ctx.lineTo(toX(Math.min(1, 0.5 + 1/m)), toY(1));
+    ctx.lineTo(toX(1), toY(1));
+    ctx.stroke();
+
+    // Vertical marker for d_inf = 0.5 at t = 0.5 + 1/(2n)
+    const tx = 0.5 + 1 / m;
+    ctx.strokeStyle = '#e11d48';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(toX(tx), toY(0.5));
+    ctx.lineTo(toX(tx), toY(1.0));
+    ctx.stroke();
+
+    // Legend
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#3b5bdb'; ctx.fillText('— f_n(t)', pad.l + 14, pad.t + 16);
+    ctx.fillStyle = '#7c3aed'; ctx.fillText('— f_{2n}(t)', pad.l + 84, pad.t + 16);
+    ctx.fillStyle = '#e11d48'; ctx.fillText('■ 差值区 (峰值恒为 0.5)', pad.l + 164, pad.t + 16);
+  }
+
+  function drawSpike() {
+    const n = parseInt(document.getElementById('sliderSpike').value, 10);
+    document.getElementById('valSpike').textContent = 'n = ' + n;
+    document.getElementById('spikeD1').textContent = (1 / (2 * n)).toFixed(6);
+    document.getElementById('spikeMSE').textContent = (1 / (3 * n)).toFixed(6);
+
+    const { ctx, w, h, grid, axis, text } = setupCanvas('canvasSpike');
+    const pad = { l: 46, r: 22, t: 28, b: 36 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const toX = t => pad.l + t * pw;
+    const toY = y => h - pad.b - (y / 1.15) * ph;
+
+    drawAxes(ctx, w, h, pad, 'x ∈ [0, 1]', 'f_n(x)',
+      [{pos:0,label:'0'},{pos:0.25,label:'0.25'},{pos:0.5,label:'0.5'},{pos:0.75,label:'0.75'},{pos:1,label:'1'}],
+      [{pos:0,label:'0'},{pos:0.5/1.15,label:'0.5'},{pos:1/1.15,label:'1.0'}],
+      { grid, axis, text });
+
+    // Filled triangle
+    ctx.fillStyle = 'rgba(59, 91, 219, 0.22)';
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(1 / (2 * n)), toY(1));
+    ctx.lineTo(toX(1 / n), toY(0));
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.strokeStyle = '#3b5bdb';
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(toX(0), toY(0));
+    ctx.lineTo(toX(1 / (2 * n)), toY(1));
+    ctx.lineTo(toX(1 / n), toY(0));
+    ctx.lineTo(toX(1), toY(0));
+    ctx.stroke();
+
+    // Peak dot
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath();
+    ctx.arc(toX(1 / (2 * n)), toY(1), 5, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e11d48';
+    ctx.fillText('● 峰值 d_∞ ≡ 1.0（绝不衰减）', Math.min(toX(1/(2*n)) + 10, w - 210), toY(1) + 4);
+  }
+
+  function drawHarmonic() {
+    const n = parseInt(document.getElementById('sliderHarmonic').value, 10);
+    const maxK = 2 * n;
+    const H = [0];
+    for (let k = 1; k <= maxK; k++) H.push(H[k - 1] + 1 / k);
+
+    const hn = H[n];
+    const h2n = H[2 * n];
+    const step = 1 / (n + 1);
+    const block = h2n - hn;
+
+    document.getElementById('valHarmonic').textContent = 'n = ' + n;
+    document.getElementById('harmVal').textContent = hn.toFixed(5);
+    document.getElementById('harmStep').textContent = step.toFixed(6);
+    document.getElementById('harmBlock').textContent = block.toFixed(6);
+
+    const { ctx, w, h, grid, axis, text } = setupCanvas('canvasHarmonic');
+    const pad = { l: 48, r: 22, t: 28, b: 36 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+    const maxY = Math.max(h2n * 1.12, 3.0);
+    const toX = k => pad.l + (k / maxK) * pw;
+    const toY = y => h - pad.b - (y / maxY) * ph;
+
+    drawAxes(ctx, w, h, pad, 'k ∈ [1, 2n]', 'x_k = Σ 1/j',
+      [{pos:0,label:'0'},{pos:0.5,label:'n='+n},{pos:1,label:'2n='+maxK}],
+      [{pos:0,label:'0'},{pos:hn/maxY,label:hn.toFixed(2)},{pos:h2n/maxY,label:h2n.toFixed(2)}],
+      { grid, axis, text });
+
+    // Highlight region [n, 2n]
+    ctx.fillStyle = 'rgba(225, 29, 72, 0.12)';
+    ctx.fillRect(toX(n), toY(h2n), toX(2 * n) - toX(n), toY(hn) - toY(h2n));
+
+    // Curve
+    ctx.strokeStyle = '#3b5bdb';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    for (let k = 1; k <= maxK; k++) {
+      const px = toX(k), py = toY(H[k]);
+      if (k === 1) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    }
+    ctx.stroke();
+
+    // Points at n and 2n
+    ctx.fillStyle = '#059669';
+    ctx.beginPath(); ctx.arc(toX(n), toY(hn), 5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e11d48';
+    ctx.beginPath(); ctx.arc(toX(2 * n), toY(h2n), 5, 0, Math.PI * 2); ctx.fill();
+
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#e11d48';
+    ctx.fillText('跨区间增量 |x_{2n} - x_n| = ' + block.toFixed(4) + ' → ln 2 ≈ 0.693', pad.l + 14, pad.t + 16);
+  }
+
+  window.addEventListener('resize', redrawActiveLab);
+  window.addEventListener('DOMContentLoaded', () => {
+    initTheme();
+    drawRamp();
+  });
+</script>
+</body>
+</html>
