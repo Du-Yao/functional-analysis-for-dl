@@ -30,4 +30,5 @@
    - `PROGRESS.md`：勾选已完成小节、更新当前状态、记录用户已掌握概念与易错点/待复习项。
    - `notes/chXX_*.md`：用 Markdown（内嵌 LaTeX 公式）沉淀该节的核心定义、定理推导与深度学习联系。
    - `exercises/chXX_exercises.tex`：统一使用 LaTeX（沿用 `ch01_exercises.tex` 的 `CJKutf8` + `problem` / `solution` / `review` 模板）记录题目、用户作答与导师批改。
-3. **Git 同步**：在 Remote Agents 云端或本地更新完笔记与进度后，提醒用户（或在获得许可后直接）`git commit` 并 `git push` 到 GitHub，确保多设备进度始终一致。
+   - `index.html`（**GitHub Pages 在线学习看板**）：每完成一个小节、批改完一组习题或产生高价值深度追问（Q&A）后，同步增量更新根目录的 `index.html`——包括总览进度 KPI 与 9 章路线图状态、对应章节核心精讲卡片、LLM / 生成模型 / RL / 多模态映射卡片、习题与易错清单、深度 Q&A 知识库（有新可视化脚本时亦可补充交互式 Canvas 实验）；保持单文件结构与 KaTeX 渲染兼容（注意 LaTeX 公式中避免 `<` 后紧跟英文字母以免与 HTML 标签冲突）。
+3. **Git 同步**：在 Remote Agents 云端或本地更新完笔记、进度与 `index.html` 看板后，提醒用户（或在获得许可后直接）`git commit` 并 `git push` 到 GitHub，确保多设备进度与 GitHub Pages 在线看板始终同步。
